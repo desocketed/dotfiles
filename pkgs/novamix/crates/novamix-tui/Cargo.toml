@@ -1,0 +1,13 @@
+[package]
+name = "novamix-tui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+novamix.workspace = true
+
+anyhow.workspace = true
+clap.workspace = true
+crossbeam-channel.workspace = true
+ratatui.workspace = true
