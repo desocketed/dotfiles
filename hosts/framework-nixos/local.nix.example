@@ -1,0 +1,13 @@
+# Copy to local.nix (gitignored): who may log in to this machine. default.nix requires both, so a
+# build without this file fails instead of making a system nobody can log in to.
+{ ... }:
+{
+  host.user = "you";
+  # networking.hostName = "my-laptop"; # default: framework
+  host.authorizedKeys = [
+    # "ssh-ed25519 AAAA... you@desktop"
+  ];
+  # A fresh install's password (only used when the account is created; later changes are
+  # `passwd`'s). Without it, set one with `passwd` before relying on sudo or the lock screen.
+  # host.initialHashedPassword = "$y$..."; # mkpasswd -m yescrypt
+}

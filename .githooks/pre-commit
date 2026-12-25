@@ -1,0 +1,10 @@
+#!/bin/sh
+# Refuse to commit any file that .gitignore lists (hosts/local.nix, local.el, local.kdl, ...).
+# Those hold personal values; hosts mark local.nix with `git add -N` so flakes see it,
+# which lets `git commit -a` pick it up by accident.
+bad=$(git diff --cached --name-only --diff-filter=AM | git check-ignore --no-index --stdin)
+[ -z "$bad" ] && exit 0
+echo "pre-commit: refusing to commit ignored local files:" >&2
+echo "$bad" | sed 's/^/  /' >&2
+echo "Unstage them with: git restore --staged <file> (then git add -f -N hosts/local.nix again)" >&2
+exit 1

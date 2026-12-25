@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Penpot</title>
+<p id="say">Signing in…</p>
+<script>
+// Penpot has no switch for "no login". This page signs the one local account in, and makes it at the
+// first visit. The password is no secret: the port is open to this computer only.
+const who = { email: "local@penpot.invalid", password: "This-computer-only-no-login-1" };
+const call = async (name, body) => {
+  const r = await fetch("/api/main/methods/" + name, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json", "x-client": "auto-sign-in/1" },
+    body: JSON.stringify(body),
+  });
+  const text = await r.text();
+  return { ok: r.ok, status: r.status, text, json: () => JSON.parse(text) };
+};
+(async () => {
+  let r = await call("login-with-password", who);
+  if (r.status === 400) {
+    const p = await call("prepare-register-profile", { ...who, fullname: "Local" });
+    r = p.ok ? await call("register-profile", { token: p.json().token }) : p;
+    if (r.ok) r = await call("login-with-password", who);
+  }
+  if (r.ok) return location.reload();
+  // the server needs up to a minute after a start
+  if (r.status >= 500) {
+    document.getElementById("say").textContent = "Penpot is starting…";
+    return setTimeout(() => location.reload(), 3000);
+  }
+  document.getElementById("say").textContent = "Could not sign in: " + r.status + " " + r.text;
+})();
+</script>

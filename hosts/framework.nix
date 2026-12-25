@@ -1,0 +1,171 @@
+# The user's own Framework laptop (NixOS), running Neomoon locally (no longer remote to the desktop)
+#
+# Got these warnings when building some Rust thing
+#
+# warning: package `serde_core v1.0.229` in Cargo.lock is yanked in registry `crates-io`
+# warning: package `serde_derive v1.0.229` in Cargo.lock is yanked in registry `crates-io`
+# warning: package `serde v1.0.229` in Cargo.lock is yanked in registry `crates-io`
+
+{ config, lib, pkgs, zen-browser, ... }:
+let
+  # The desktop's two monitors on this laptop's dock, named by make, model and serial: the dock's
+  # connector names (DP-5, DP-6) change between plugs. The serials are in local.nix
+  center_display = config.modules.dotfiles.monitors.main;
+  right_display = config.modules.dotfiles.monitors.side;
+
+  # The desktop's arrangement (hosts/desktop.nix), moved right by the built-in panel's logical
+  # width (2256x1504 at 1.5 is 1504x1002). The externals come first: the workspaces go on the
+  # main display and the next one in the list, and move to the panel while those are unplugged
+  displays = [
+    {
+      name = center_display;
+      main = true;
+      bg = "#100116";
+      mode = {
+        width = 2560;
+        height = 1440;
+        # The highest rate this link offers for it
+        rate = 144.006;
+      };
+      position = {
+        x = 1504;
+        y = 570;
+      };
+      transform = "normal";
+      scale = 1.0;
+    }
+    {
+      name = right_display;
+      bg = "#000000";
+      mode = {
+        width = 2560;
+        height = 1440;
+        rate = 59.951;
+      };
+      position = {
+        x = 4064;
+        y = 0;
+      };
+      transform = "270";
+      scale = 1.0;
+    }
+    {
+      # Left of the centre monitor, bottom edges level (570 + 1440 - 1002)
+      name = "eDP-1";
+      mode = {
+        width = 2256;
+        height = 1504;
+        rate = 59.999;
+      };
+      position = {
+        x = 0;
+        y = 1008;
+      };
+      transform = "normal";
+      scale = 1.5;
+    }
+  ];
+in
+{
+  imports = [ ./laptop.nix ];
+
+  modules = {
+    # In place of laptop.nix's list (another panel, HDMI names); a plain value would be appended
+    niri.displays = lib.mkForce displays;
+    # NixOS (hosts/framework-nixos): no nixGL
+    dotfiles.nixos = true;
+    # NixOS installs niri, its units and session file
+    niri.package = null;
+    # DMS's own lock screen instead of swaylock (laptop.nix's /usr/bin/swaylock is for non-NixOS)
+    swaylock.enable = false;
+    dms = {
+      enable = true;
+      lock = true;
+      # A bar per monitor. DMS numbers the two BenQs from the left (0 the centre one); -1 is the
+      # number of one plugged in alone
+      barScreens =
+        let benq = n: { model = "BenQ EX271QMZ"; modelIndex = n; };
+        in [ [ "eDP-1" ] [ (benq 0) (benq (-1)) ] [ (benq 1) ] ];
+      # Comes up again and again (the user, 2026-12-24)
+      hideNotifications = [ "Power status" ];
+      # The externals' bars hide while their workspace is empty, as on the desktop (OLED); the
+      # panel keeps its bar
+      hideEmptyBars = { ${center_display} = 1; ${right_display} = 2; };
+    };
+    audio.enable = true;
+    # The desktop's headset mix, sinks named alike. Unlike there it does not take the default sink:
+    # away from the dock the sound stays on the speakers. The base station's udev rule is in
+    # hosts/framework-nixos
+    novamix = {
+      enable = true;
+      settings.sinks = {
+        game = "MEDIA";
+        chat = "CHAT";
+        global = "GLOBAL";
+      };
+    };
+    emacs.neomacs.enable = true;
+    # `penpot` starts it, `penpot stop` ends it
+    penpot.enable = true;
+  };
+
+  services.podman.enable = true; # Missing dependency of neomoon
+  programs.neomoon = {
+    enable = true;
+    # Built from the local repository's main by `just home`, like the desktop: the host service
+    # runs from the store and follows no published pin (a local commit is not on GitHub; fromStore
+    # also turns auto-follow off)
+    fromStore = true;
+    reportRepo = "dsktd/homun-inbox";
+    neomacs = true;
+    # The Mechanic's own container beside the Manager's: each watches the other's heartbeat
+    roles = [ "mechanic" ];
+    # Both editor slots follow her too, so she has a tab beside the Manager's
+    editorNext = { stable = [ "manager" "mechanic" ]; dev = [ "manager" "mechanic" ]; };
+    # /dev/dri in the containers: Neomacs draws on the GPU instead of in software (no shaders, slow)
+    gpu = true;
+    # The proxy's TLS port on the LAN: a phone downloads its APK and pairs there (the gateway checks
+    # a device key or pairing code on every request; the rest answers 403 without a proxy password)
+    ports = [
+      { host = 8443; container = 8443; scope = "lan"; }
+    ];
+    # The phone reaches this laptop's Neomoon over iroh (no shared network needed), with an app
+    # of its own beside the desktop's: Neomoon builds and signs the APK itself (unit neomoon-apk)
+    remote = {
+      gateway.enable = true;
+      iroh = {
+        enable = true;
+        # A phone on the same network reaches the node directly, not through the public relay; the
+        # host service tells the node this laptop's current addresses (every peer is checked
+        # against its allow list)
+        port = 47614;
+      };
+      apk = {
+        enable = true;
+        appId = "net.dsktd.neomoon.laptop";
+        appName = "Neomoon Laptop";
+      };
+    };
+  };
+
+  # Unfree, allowed by name for this host alone
+  nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "discord-bootstrap";
+
+  # As the system says (hosts/framework-nixos): two builds at once, eight threads each
+  nix.settings.max-jobs = lib.mkForce 2;
+  nix.settings.cores = lib.mkForce 8;
+
+  home.packages = [
+    pkgs.firefox
+    # The official client from Discord's own download: it installs itself into
+    # ~/.config/discord and updates there by itself (pkgs/discord-bootstrap)
+    (pkgs.callPackage ../pkgs/discord-bootstrap { })
+    # Mod+Z in niri (binds.kdl); the binary and app-id are zen-beta
+    zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.beta
+    # The standard symbolic icons; GTK 4 programs such as pipewire-control-center do not bring them
+    pkgs.adwaita-icon-theme
+    pkgs.pipewire-control-center
+    pkgs.pwvucontrol
+    pkgs.python3Minimal # Missing dependency of neomoon (i think?)
+  ];
+}
