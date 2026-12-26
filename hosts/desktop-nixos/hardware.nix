@@ -1,5 +1,7 @@
-# PLACEHOLDER, written by hand for an ASRock X570 Taichi (AM4). Regenerate it during the install,
-# filesystems left to ./disk.nix (INSTALL.md):
+# The desktop's hardware (ASRock X570 Taichi, AM4). Compared on 2026-12-25 with what the machine
+# itself generates, and the same: kernel modules, platform, microcode; no disks, no serials. So an
+# install need not write it again, and the checkout on the desktop stays without local changes.
+# To compare after a hardware change (filesystems are ./disk.nix's):
 #   nixos-generate-config --no-filesystems --show-hardware-config
 {
   config,
