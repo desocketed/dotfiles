@@ -1,4 +1,11 @@
-{ runCommand, python3, writeShellApplication, swayimg, procps, callPackage }:
+{
+  runCommand,
+  python3,
+  writeShellApplication,
+  swayimg,
+  procps,
+  callPackage,
+}:
 let
   keyboardJson = callPackage ../moonlander-keyboard-json.nix { };
   # One SVG per layer, from the pinned keyboard.json and the keymap, so sheets cannot drift.
@@ -11,7 +18,10 @@ in
 # moonlander-cheatsheet [LAYER]: open the layer's sheet (default pair), or close it if open.
 writeShellApplication {
   name = "moonlander-cheatsheet";
-  runtimeInputs = [ swayimg procps ];
+  runtimeInputs = [
+    swayimg
+    procps
+  ];
   text = ''
     pkill -f -- '--appid=moonlander-cheatsheet' && exit 0
     exec swayimg --appid=moonlander-cheatsheet "${sheets}/''${1:-pair}.svg"

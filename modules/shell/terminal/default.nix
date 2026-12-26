@@ -1,7 +1,13 @@
-{ config, pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 let
   cfg = config.modules.terminal;
-in {
+in
+{
   options.modules.terminal.enable = lib.mkEnableOption "foot and wezterm terminals";
 
   config = lib.mkIf cfg.enable {

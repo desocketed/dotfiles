@@ -1,11 +1,20 @@
-{ pkgs, config, lib, ... }:
+{
+  pkgs,
+  config,
+  lib,
+  ...
+}:
 let
   cfg = config.modules.music;
   musicDir = "${config.home.homeDirectory}/Music";
   # Queue the streams of a .pls file (File<n>=<url> lines) once mpd answers; no database or playlist dir involved.
   loadPlaylist = pkgs.writeShellApplication {
     name = "mpc-load-pls";
-    runtimeInputs = [ pkgs.mpc pkgs.gnused pkgs.coreutils ];
+    runtimeInputs = [
+      pkgs.mpc
+      pkgs.gnused
+      pkgs.coreutils
+    ];
     text = ''
       pls=$1
       for _ in $(seq 30); do mpc -q status >/dev/null 2>&1 && break; sleep 1; done
@@ -13,7 +22,8 @@ let
       sed -n 's/^File[0-9]*=//p' "$pls" | tr -d '\r' | mpc -q add
     '';
   };
-in {
+in
+{
   options.modules.music = {
     enable = lib.mkEnableOption "MPD";
     playlist = lib.mkOption {

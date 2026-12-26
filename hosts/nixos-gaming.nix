@@ -2,7 +2,12 @@
 # through the `battlenet` command) and the few system settings that are worth having for them.
 # As little X11 as can be: the games get no X display, and Steam, Lutris, Heroic and gamescope
 # are left out until wanted. Kernels, schedulers and the like are left alone until measured.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.host.gaming;
 
@@ -93,7 +98,8 @@ in
     boot.kernel.sysctl = {
       # As SteamOS: a program that takes split locks is not slowed down for it
       "kernel.split_lock_mitigate" = 0;
-    } // lib.optionalAttrs config.zramSwap.enable {
+    }
+    // lib.optionalAttrs config.zramSwap.enable {
       # Swap is compressed memory, so reaching for it early and a page at a time is cheap
       "vm.swappiness" = 180;
       "vm.page-cluster" = 0;

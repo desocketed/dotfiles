@@ -53,7 +53,10 @@ let
   # The directory of what Emacs shows, for a new terminal (modules/wm/niri) and the shells' ecd
   emacs-dir = pkgs.writeShellApplication {
     name = "emacs-dir";
-    runtimeInputs = [ neomacsPackage pkgs.coreutils ];
+    runtimeInputs = [
+      neomacsPackage
+      pkgs.coreutils
+    ];
     text = builtins.readFile ./emacs-dir.sh;
   };
 in

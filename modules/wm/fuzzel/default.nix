@@ -1,7 +1,8 @@
 { config, lib, ... }:
 let
   cfg = config.modules.fuzzel;
-in {
+in
+{
   options.modules.fuzzel.enable = lib.mkEnableOption "the fuzzel application launcher";
 
   config = lib.mkIf cfg.enable {

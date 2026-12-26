@@ -1,7 +1,8 @@
 { config, lib, ... }:
 let
   cfg = config.modules.email;
-in {
+in
+{
   options.modules.email = {
     enable = lib.mkEnableOption "notmuch email";
     name = lib.mkOption {

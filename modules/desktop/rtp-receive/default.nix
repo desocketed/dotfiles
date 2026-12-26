@@ -1,9 +1,9 @@
 { config, lib, ... }:
 let
   cfg = config.modules.rtp-receive;
-in {
-  options.modules.rtp-receive.enable =
-    lib.mkEnableOption "playing SAP-announced RTP audio streams from the LAN";
+in
+{
+  options.modules.rtp-receive.enable = lib.mkEnableOption "playing SAP-announced RTP audio streams from the LAN";
 
   # Listens for SAP announcements (224.0.0.56, 9875/udp) and plays each announced
   # RTP stream to the default sink.

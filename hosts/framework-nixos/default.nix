@@ -5,12 +5,25 @@
 # The base every NixOS host needs is ../nixos-common.nix; here is what only the laptop has. Who may
 # log in and the machine's name live in the gitignored ./local.nix (see ./local.nix.example).
 # ./hardware.nix is `nixos-generate-config --show-hardware-config` from this machine.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.host;
 in
 {
-  imports = [ ./hardware.nix ./disk.nix ./power.nix ../nixos-common.nix ../nixos-gaming.nix ../nixos-monitors.nix ] ++ lib.optional (builtins.pathExists ./local.nix) ./local.nix;
+  imports = [
+    ./hardware.nix
+    ./disk.nix
+    ./power.nix
+    ../nixos-common.nix
+    ../nixos-gaming.nix
+    ../nixos-monitors.nix
+  ]
+  ++ lib.optional (builtins.pathExists ./local.nix) ./local.nix;
 
   config = {
     networking.hostName = lib.mkDefault "framework"; # its own name is in local.nix
@@ -48,7 +61,11 @@ in
         source = lib.getExe (
           pkgs.writeShellApplication {
             name = "wifi-or-cable";
-            runtimeInputs = [ pkgs.networkmanager pkgs.gnugrep pkgs.gnused ];
+            runtimeInputs = [
+              pkgs.networkmanager
+              pkgs.gnugrep
+              pkgs.gnused
+            ];
             text = builtins.readFile ./wifi-or-cable.sh;
           }
         );
@@ -86,8 +103,9 @@ in
     # The Arctis base station's hidraw nodes for the seat's user (novamix, hosts/framework.nix). A
     # package, not extraRules: those are read after uaccess is applied
     services.udev.packages = [
-      (pkgs.writeTextDir "lib/udev/rules.d/70-novamix.rules"
-        (builtins.readFile ../../pkgs/novamix/udev/70-novamix.rules))
+      (pkgs.writeTextDir "lib/udev/rules.d/70-novamix.rules" (
+        builtins.readFile ../../pkgs/novamix/udev/70-novamix.rules
+      ))
     ];
 
     # Bazaar, the app store, always there at Flathub's newest version. Started by a timer only, so
@@ -129,9 +147,18 @@ in
     # times written on every read. Compression is one setting for the whole filesystem and applies
     # to what is written from now on; `btrfs filesystem defragment -r -czstd <dir>` recompresses
     # what is already there
-    fileSystems."/".options = [ "compress=zstd" "noatime" ];
-    fileSystems."/nix".options = [ "compress=zstd" "noatime" ];
-    fileSystems."/home".options = [ "compress=zstd" "noatime" ];
+    fileSystems."/".options = [
+      "compress=zstd"
+      "noatime"
+    ];
+    fileSystems."/nix".options = [
+      "compress=zstd"
+      "noatime"
+    ];
+    fileSystems."/home".options = [
+      "compress=zstd"
+      "noatime"
+    ];
 
     swapDevices = [
       {

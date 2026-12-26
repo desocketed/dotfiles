@@ -1,7 +1,13 @@
-{ pkgs, config, lib, ... }:
+{
+  pkgs,
+  config,
+  lib,
+  ...
+}:
 let
   cfg = config.modules.dev;
-in {
+in
+{
   options.modules.dev.enable = lib.mkEnableOption "dev tooling (direnv, git, language servers)";
 
   config = lib.mkIf cfg.enable {

@@ -1,7 +1,13 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.modules.settop-play;
-in {
+in
+{
   options.modules.settop-play = {
     enable = lib.mkEnableOption "`settop`: send a video URL to the set-top box over SSH";
     host = lib.mkOption {
@@ -15,10 +21,12 @@ in {
       description = "SSH user on the set-top box (set in hosts/local.nix).";
     };
     targets = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.submodule {
-        options.host = lib.mkOption { type = lib.types.str; };
-        options.user = lib.mkOption { type = lib.types.str; };
-      });
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options.host = lib.mkOption { type = lib.types.str; };
+          options.user = lib.mkOption { type = lib.types.str; };
+        }
+      );
       default = { };
       description = "More boxes running the same receiver, picked with `--to <name>` (set in hosts/local.nix).";
     };
@@ -43,9 +51,13 @@ in {
           if [ "''${1:-}" = --to ]; then
             [ $# -ge 2 ] || usage
             case "$2" in
-          ${lib.concatStrings (lib.mapAttrsToList (name: t: ''
-              ${lib.escapeShellArg name}) host=${lib.escapeShellArg t.host} user=${lib.escapeShellArg t.user} ;;
-          '') cfg.targets)}    settop) ;;
+          ${
+            lib.concatStrings (
+              lib.mapAttrsToList (name: t: ''
+                ${lib.escapeShellArg name}) host=${lib.escapeShellArg t.host} user=${lib.escapeShellArg t.user} ;;
+              '') cfg.targets
+            )
+          }    settop) ;;
               *) echo "settop: unknown target $2 (targets: settop ${lib.concatStringsSep " " (lib.attrNames cfg.targets)})" >&2; exit 2 ;;
             esac
             shift 2

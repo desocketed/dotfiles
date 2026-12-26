@@ -14,7 +14,10 @@
       ExecStart = lib.getExe (
         pkgs.writeShellApplication {
           name = "power-mode";
-          runtimeInputs = [ pkgs.coreutils pkgs.power-profiles-daemon ];
+          runtimeInputs = [
+            pkgs.coreutils
+            pkgs.power-profiles-daemon
+          ];
           text = builtins.readFile ./power-mode.sh;
         }
       );
@@ -36,12 +39,30 @@
         movingAverageInterval = 30;
         speedCurve = [
           # never off: a temperature it cannot read counts as 50 C
-          { temp = 0; speed = 15; }
-          { temp = 60; speed = 15; }
-          { temp = 70; speed = 25; }
-          { temp = 80; speed = 38; }
-          { temp = 88; speed = 60; }
-          { temp = 95; speed = 100; }
+          {
+            temp = 0;
+            speed = 15;
+          }
+          {
+            temp = 60;
+            speed = 15;
+          }
+          {
+            temp = 70;
+            speed = 25;
+          }
+          {
+            temp = 80;
+            speed = 38;
+          }
+          {
+            temp = 88;
+            speed = 60;
+          }
+          {
+            temp = 95;
+            speed = 100;
+          }
         ];
       };
     };

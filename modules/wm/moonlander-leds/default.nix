@@ -1,10 +1,16 @@
-{ pkgs, config, lib, crane, ... }:
+{
+  pkgs,
+  config,
+  lib,
+  crane,
+  ...
+}:
 let
   cfg = config.modules.moonlander-leds;
   package = pkgs.callPackage ../../../pkgs/moonlander-leds { craneLib = crane.mkLib pkgs; };
-in {
-  options.modules.moonlander-leds.enable =
-    lib.mkEnableOption "Moonlander LEDs driven by desktop state (Niri workspaces, MPRIS) over raw HID";
+in
+{
+  options.modules.moonlander-leds.enable = lib.mkEnableOption "Moonlander LEDs driven by desktop state (Niri workspaces, MPRIS) over raw HID";
 
   options.modules.moonlander-leds.settings = lib.mkOption {
     type = (pkgs.formats.toml { }).type;
@@ -24,7 +30,8 @@ in {
     home.packages = [ package ];
 
     xdg.configFile."moonlander-leds/config.toml".source =
-      (pkgs.formats.toml { }).generate "moonlander-leds.toml" cfg.settings;
+      (pkgs.formats.toml { }).generate "moonlander-leds.toml"
+        cfg.settings;
 
     systemd.user.services.moonlander-leds = {
       Unit = {
@@ -37,7 +44,10 @@ in {
         Restart = "on-failure";
         RestartSec = 2;
         # niri comes from the host (/usr/local/bin on the desktop).
-        Environment = [ "RUST_LOG=info" "PATH=/run/wrappers/bin:%h/.nix-profile/bin:/usr/local/bin:/usr/bin:/run/current-system/sw/bin:/etc/profiles/per-user/%u/bin" ];
+        Environment = [
+          "RUST_LOG=info"
+          "PATH=/run/wrappers/bin:%h/.nix-profile/bin:/usr/local/bin:/usr/bin:/run/current-system/sw/bin:/etc/profiles/per-user/%u/bin"
+        ];
       };
       Install.WantedBy = [ "graphical-session.target" ];
     };

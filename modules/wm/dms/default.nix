@@ -1,14 +1,25 @@
-{ config, lib, pkgs, dms, crane, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  dms,
+  crane,
+  ...
+}:
 let
   cfg = config.modules.dms;
   bar-autohide = pkgs.callPackage ../../../pkgs/dms-bar-autohide { craneLib = crane.mkLib pkgs; };
-in {
+in
+{
   options.modules.dms.enable = lib.mkEnableOption "DankMaterialShell, the bar, launcher and notifications in one";
 
   options.modules.dms.hideEmptyBars = lib.mkOption {
     type = lib.types.attrsOf lib.types.ints.unsigned;
     default = { };
-    example = { "DP-1" = 0; "DP-2" = 0; };
+    example = {
+      "DP-1" = 0;
+      "DP-2" = 0;
+    };
     description = ''
       Output name (its connector, or niri's "MAKE MODEL SERIAL") to the index of
       the DMS bar on that output (0 is the first bar in DMS's settings). Each such bar is hidden while the active
@@ -64,10 +75,12 @@ in {
           # The desktop never locks (see dmsNeverLock), so the launcher's "Lock" power
           # action only shows a lock screen that cannot be unlocked: drop it
           # (the build's source is only the Go core; the QML lands in $out at install)
-          postInstall = (old.postInstall or "") + lib.optionalString (!cfg.lock) ''
-            substituteInPlace $out/share/quickshell/dms/Services/AppSearchService.qml \
-              --replace-fail 'const ids = ["lock", ' 'const ids = ['
-          '';
+          postInstall =
+            (old.postInstall or "")
+            + lib.optionalString (!cfg.lock) ''
+              substituteInPlace $out/share/quickshell/dms/Services/AppSearchService.qml \
+                --replace-fail 'const ids = ["lock", ' 'const ids = ['
+            '';
         })
       );
     };
@@ -75,13 +88,15 @@ in {
     # The desktop never locks: DMS's lock screen cannot authenticate against the
     # Nix PAM here, so turn off every way it locks itself (idle, suspend, logind
     # lock requests, fade, startup). Patches an existing settings.json only.
-    home.activation.dmsNeverLock = lib.mkIf (!cfg.lock) (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      f="$HOME/.config/DankMaterialShell/settings.json"
-      if [ -f "$f" ]; then
-        tmp=$(mktemp)
-        ${lib.getExe pkgs.jq} '. + {acLockTimeout: 0, batteryLockTimeout: 0, lockBeforeSuspend: false, loginctlLockIntegration: false, fadeToLockEnabled: false, lockAtStartup: false}' "$f" > "$tmp" && $DRY_RUN_CMD mv "$tmp" "$f" || rm -f "$tmp"
-      fi
-    '');
+    home.activation.dmsNeverLock = lib.mkIf (!cfg.lock) (
+      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        f="$HOME/.config/DankMaterialShell/settings.json"
+        if [ -f "$f" ]; then
+          tmp=$(mktemp)
+          ${lib.getExe pkgs.jq} '. + {acLockTimeout: 0, batteryLockTimeout: 0, lockBeforeSuspend: false, loginctlLockIntegration: false, fadeToLockEnabled: false, lockAtStartup: false}' "$f" > "$tmp" && $DRY_RUN_CMD mv "$tmp" "$f" || rm -f "$tmp"
+        fi
+      ''
+    );
 
     # 24-hour clock and imperial weather units (useFahrenheit also switches
     # wind to mph and pressure to inHg). Merged into the settings DMS rewrites.
@@ -93,26 +108,30 @@ in {
       fi
     '';
 
-    home.activation.dmsHideNotifications = lib.mkIf (cfg.hideNotifications != [ ]) (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      f="$HOME/.config/DankMaterialShell/settings.json"
-      if [ -f "$f" ]; then
-        tmp=$(mktemp)
-        ${lib.getExe pkgs.jq} --argjson texts ${lib.escapeShellArg (builtins.toJSON cfg.hideNotifications)} '
-          reduce ($texts[] | {field: ("summary", "appName"), pattern: .}) as $r (.;
-            if any(.notificationRules[]?; .field == $r.field and .pattern == $r.pattern) then .
-            else .notificationRules += [$r + {enabled: true, matchType: "contains", action: "ignore", urgency: "default"}] end)' "$f" > "$tmp" && $DRY_RUN_CMD mv "$tmp" "$f" || rm -f "$tmp"
-      fi
-    '');
+    home.activation.dmsHideNotifications = lib.mkIf (cfg.hideNotifications != [ ]) (
+      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        f="$HOME/.config/DankMaterialShell/settings.json"
+        if [ -f "$f" ]; then
+          tmp=$(mktemp)
+          ${lib.getExe pkgs.jq} --argjson texts ${lib.escapeShellArg (builtins.toJSON cfg.hideNotifications)} '
+            reduce ($texts[] | {field: ("summary", "appName"), pattern: .}) as $r (.;
+              if any(.notificationRules[]?; .field == $r.field and .pattern == $r.pattern) then .
+              else .notificationRules += [$r + {enabled: true, matchType: "contains", action: "ignore", urgency: "default"}] end)' "$f" > "$tmp" && $DRY_RUN_CMD mv "$tmp" "$f" || rm -f "$tmp"
+        fi
+      ''
+    );
 
     # A settings file without barConfigs has DMS's default bar: only its widgets need saying,
     # DMS has a fallback for the rest
-    home.activation.dmsBarScreens = lib.mkIf (cfg.barScreens != [ ]) (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      f="$HOME/.config/DankMaterialShell/settings.json"
-      if [ -f "$f" ]; then
-        tmp=$(mktemp)
-        ${lib.getExe pkgs.jq} --argjson screens ${lib.escapeShellArg (builtins.toJSON cfg.barScreens)} -f ${./bar-screens.jq} "$f" > "$tmp" && $DRY_RUN_CMD mv "$tmp" "$f" || rm -f "$tmp"
-      fi
-    '');
+    home.activation.dmsBarScreens = lib.mkIf (cfg.barScreens != [ ]) (
+      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        f="$HOME/.config/DankMaterialShell/settings.json"
+        if [ -f "$f" ]; then
+          tmp=$(mktemp)
+          ${lib.getExe pkgs.jq} --argjson screens ${lib.escapeShellArg (builtins.toJSON cfg.barScreens)} -f ${./bar-screens.jq} "$f" > "$tmp" && $DRY_RUN_CMD mv "$tmp" "$f" || rm -f "$tmp"
+        fi
+      ''
+    );
 
     # Solid black desktop background: DMS takes "#rrggbb" as a wallpaper path.
     # The "config reloaded" toast is on again (it was off while dms-bar-autohide
@@ -136,7 +155,9 @@ in {
         Restart = "on-failure";
         RestartSec = 2;
         # niri comes from the host (/usr/local/bin on the desktop); dms from the profile.
-        Environment = [ "PATH=/run/wrappers/bin:%h/.nix-profile/bin:/usr/local/bin:/usr/bin:/run/current-system/sw/bin:/etc/profiles/per-user/%u/bin" ];
+        Environment = [
+          "PATH=/run/wrappers/bin:%h/.nix-profile/bin:/usr/local/bin:/usr/bin:/run/current-system/sw/bin:/etc/profiles/per-user/%u/bin"
+        ];
       };
       Install.WantedBy = [ "graphical-session.target" ];
     };

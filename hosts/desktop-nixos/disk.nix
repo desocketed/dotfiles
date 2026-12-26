@@ -11,7 +11,13 @@
 # One btrfs pool per disk. @home, @claude and @data hold what must outlive a reinstall: disko's
 # destroy and format are for the FIRST install on a disk only, a later reinstall renews @root alone
 # (./reinstall-keep-data.sh, INSTALL.md).
-{ config, lib, pkgs, utils, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  utils,
+  ...
+}:
 let
   cfg = config.host;
   rescue = cfg.install == "rescue";
@@ -28,7 +34,10 @@ let
 
   subvolume = mountpoint: {
     inherit mountpoint;
-    mountOptions = [ "compress=zstd" "noatime" ];
+    mountOptions = [
+      "compress=zstd"
+      "noatime"
+    ];
   };
   btrfs = {
     type = "btrfs";
@@ -72,14 +81,19 @@ let
         root = {
           size = "100%";
           content =
-            if cfg.encrypt then {
-              type = "luks";
-              # Its own name per install: both can be open at once
-              name = if rescue then "cryptrescue" else "cryptroot";
-              extraFormatArgs = [ "--type" "luks2" ];
-              settings.allowDiscards = true;
-              content = btrfs;
-            } else
+            if cfg.encrypt then
+              {
+                type = "luks";
+                # Its own name per install: both can be open at once
+                name = if rescue then "cryptrescue" else "cryptroot";
+                extraFormatArgs = [
+                  "--type"
+                  "luks2"
+                ];
+                settings.allowDiscards = true;
+                content = btrfs;
+              }
+            else
               btrfs;
         };
       };
@@ -121,20 +135,31 @@ in
     # One of the two, never both: the other install's disk is not in this system's declaration, so
     # disko cannot touch it and nothing of it is mounted. Each side reads only its own setting
     disko.devices.disk =
-      if rescue then {
-        # 2 GB: a recovery system keeps fewer generations (./default.nix) and gets no extra signed
-        # kernels
-        rescue = layout { device = cfg.rescue.disk; espSize = "2G"; };
-      } else {
-        main = layout { device = cfg.disk; espSize = "4G"; };
-      };
+      if rescue then
+        {
+          # 2 GB: a recovery system keeps fewer generations (./default.nix) and gets no extra signed
+          # kernels
+          rescue = layout {
+            device = cfg.rescue.disk;
+            espSize = "2G";
+          };
+        }
+      else
+        {
+          main = layout {
+            device = cfg.disk;
+            espSize = "4G";
+          };
+        };
 
     fileSystems."/var/log".neededForBoot = true;
 
-    assertions = [ {
-      assertion = user.home == home;
-      message = "./disk.nix mounts @claude below ${home}, but the home of ${cfg.user} is ${user.home}.";
-    } ];
+    assertions = [
+      {
+        assertion = user.home == home;
+        message = "./disk.nix mounts @claude below ${home}, but the home of ${cfg.user} is ${user.home}.";
+      }
+    ];
 
     # /data itself is root's; the user writes in a directory of their own there
     systemd.tmpfiles.settings.data."/data/${cfg.user}".d = {
@@ -149,7 +174,13 @@ in
     # whenever one of them is mounted, only the directory itself. Not by tmpfiles: it refuses a
     # root-owned directory inside a user's
     systemd.services.claude-owner =
-      let mounts = map (d: "${utils.escapeSystemdPath d}.mount") [ claude build ]; in {
+      let
+        mounts = map (d: "${utils.escapeSystemdPath d}.mount") [
+          claude
+          build
+        ];
+      in
+      {
         description = "Give ${claude} and its .build to ${user.name}";
         wantedBy = mounts;
         after = mounts;
@@ -166,7 +197,11 @@ in
     fileSystems.${build} = lib.mkIf (cfg.buildDisk != null) {
       device = "/dev/disk/by-partlabel/${cfg.buildDisk}";
       fsType = "auto";
-      options = [ "nofail" "noatime" "x-systemd.device-timeout=10s" ];
+      options = [
+        "nofail"
+        "noatime"
+        "x-systemd.device-timeout=10s"
+      ];
     };
 
     # Falls back to the passphrase until a TPM key is enrolled

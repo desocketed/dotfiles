@@ -39,24 +39,32 @@ let
       extra ? { },
       ...
     }@def:
-    lib.recursiveUpdate {
-      autoStart = false;
-      network = "penpot.network";
-      extraPodmanArgs = [ "--memory=${memory}" ];
-      extraConfig = lib.recursiveUpdate {
-        Unit = {
-          PartOf = [ "penpot.target" ];
-          Wants = map (n: "podman-penpot-${n}.service") after;
-          After = map (n: "podman-penpot-${n}.service") after;
-        };
-        Service = {
-          # The first start downloads the images
-          TimeoutStartSec = 1800;
-          # Ended by a stop, not failed
-          SuccessExitStatus = "143";
-        };
-      } extra;
-    } (removeAttrs def [ "memory" "after" "extra" ]);
+    lib.recursiveUpdate
+      {
+        autoStart = false;
+        network = "penpot.network";
+        extraPodmanArgs = [ "--memory=${memory}" ];
+        extraConfig = lib.recursiveUpdate {
+          Unit = {
+            PartOf = [ "penpot.target" ];
+            Wants = map (n: "podman-penpot-${n}.service") after;
+            After = map (n: "podman-penpot-${n}.service") after;
+          };
+          Service = {
+            # The first start downloads the images
+            TimeoutStartSec = 1800;
+            # Ended by a stop, not failed
+            SuccessExitStatus = "143";
+          };
+        } extra;
+      }
+      (
+        removeAttrs def [
+          "memory"
+          "after"
+          "extra"
+        ]
+      );
 
   # Started only once it answers, so that the server does not come up before its database
   healthy = cmd: {

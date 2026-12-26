@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.modules.media-exclusive;
   # Reads "<instance> <status>" lines; when one player starts, pause the rest.
@@ -16,9 +21,9 @@ let
         ${lib.getExe pkgs.playerctl} --all-players --ignore-player "$player,playerctld" pause 2>/dev/null || true
       done
   '';
-in {
-  options.modules.media-exclusive.enable =
-    lib.mkEnableOption "pausing every other MPRIS player when one starts playing";
+in
+{
+  options.modules.media-exclusive.enable = lib.mkEnableOption "pausing every other MPRIS player when one starts playing";
 
   config = lib.mkIf cfg.enable {
     services.playerctld.enable = true;

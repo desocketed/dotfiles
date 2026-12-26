@@ -1,7 +1,13 @@
-{ pkgs, config, lib, ... }:
+{
+  pkgs,
+  config,
+  lib,
+  ...
+}:
 let
   cfg = config.modules.pass;
-in {
+in
+{
   options.modules.pass.enable = lib.mkEnableOption "the pass password store";
 
   config = lib.mkIf cfg.enable {

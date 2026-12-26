@@ -4,7 +4,12 @@
 # Only who may log in lives in each host's gitignored ./local.nix (see its local.nix.example):
 # host.user and host.authorizedKeys have no default, so a build without that file fails to
 # evaluate instead of making a system nobody can log in to.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.host;
 in
@@ -35,19 +40,38 @@ in
     hardware.enableRedistributableFirmware = true;
 
     nix.settings = {
-      experimental-features = [ "nix-command" "flakes" ];
+      experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
       trusted-users = [ "@wheel" ];
     };
 
     users.users.${cfg.user} = {
       isNormalUser = true;
       shell = pkgs.zsh;
-      extraGroups = [ "wheel" "video" "networkmanager" "input" ];
+      extraGroups = [
+        "wheel"
+        "video"
+        "networkmanager"
+        "input"
+      ];
       # The range the system had when this config was written (rootless Podman, Neomoon)
-      subUidRanges = [ { startUid = 100000; count = 65536; } ];
-      subGidRanges = [ { startGid = 100000; count = 65536; } ];
+      subUidRanges = [
+        {
+          startUid = 100000;
+          count = 65536;
+        }
+      ];
+      subGidRanges = [
+        {
+          startGid = 100000;
+          count = 65536;
+        }
+      ];
       openssh.authorizedKeys.keys = cfg.authorizedKeys;
-    } // lib.optionalAttrs (cfg.initialHashedPassword != null) {
+    }
+    // lib.optionalAttrs (cfg.initialHashedPassword != null) {
       inherit (cfg) initialHashedPassword;
     };
     # Log in on tty1 without a password; the login shell starts niri (below)
@@ -59,7 +83,10 @@ in
     # laptop, 2026-12-25). Avahi stays the one that answers for .local
     services.resolved = {
       enable = true;
-      settings.Resolve = { MulticastDNS = false; LLMNR = false; };
+      settings.Resolve = {
+        MulticastDNS = false;
+        LLMNR = false;
+      };
     };
     hardware.bluetooth.enable = true;
     services.avahi = {
@@ -67,13 +94,20 @@ in
       nssmdns4 = true;
       # Announce <hostname>.local, the name the phone pairs with (Neomoon's proxy certificate is
       # for it)
-      settings.publish = { disable-publishing = false; publish-addresses = true; };
+      settings.publish = {
+        disable-publishing = false;
+        publish-addresses = true;
+      };
     };
     services.fwupd.enable = true;
     services.udisks2.enable = true;
     # For `just system` and `just home` on the first boot, before the home setup is there
     # xwayland-satellite: niri starts it from PATH for X11 programs (Steam), and has none without it
-    environment.systemPackages = [ pkgs.git pkgs.just pkgs.xwayland-satellite ];
+    environment.systemPackages = [
+      pkgs.git
+      pkgs.just
+      pkgs.xwayland-satellite
+    ];
 
     security.rtkit.enable = true;
     services.pipewire = {

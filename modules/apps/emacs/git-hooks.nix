@@ -1,5 +1,9 @@
 # Installed from the store so checking out a branch can't change the hooks.
-{ pkgs, neomacsDoom, doomConfigLink }:
+{
+  pkgs,
+  neomacsDoom,
+  doomConfigLink,
+}:
 let
   emptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 

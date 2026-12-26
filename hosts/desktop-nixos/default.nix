@@ -10,7 +10,12 @@
 # laptop's modules. Who may log in, the machine's names and which disks the installer wipes live in
 # the gitignored ./local.nix (see ./local.nix.example). The disk layout is ./disk.nix (snapshots and
 # backups of it: ./backup.nix); ./hardware.nix is regenerated during the install and serves both.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.host;
   nvidia = cfg.gpu == "nvidia";
@@ -25,11 +30,14 @@ in
     ../nixos-gaming.nix
     ../nixos-monitors.nix
   ]
-    ++ lib.optional (builtins.pathExists ./local.nix) ./local.nix;
+  ++ lib.optional (builtins.pathExists ./local.nix) ./local.nix;
 
   options.host = {
     install = lib.mkOption {
-      type = lib.types.enum [ "main" "rescue" ];
+      type = lib.types.enum [
+        "main"
+        "rescue"
+      ];
       default = "main";
       description = "Which of the machine's two installs this is: the flake output sets it, nothing else.";
     };
@@ -44,7 +52,10 @@ in
       description = "The rescue install's host name (set in local.nix): another one, so the two are told apart on the network.";
     };
     gpu = lib.mkOption {
-      type = lib.types.enum [ "amd" "nvidia" ];
+      type = lib.types.enum [
+        "amd"
+        "nvidia"
+      ];
       description = "The graphics card's vendor.";
     };
     secureBoot = lib.mkOption {
@@ -115,10 +126,18 @@ in
       # merge two predicates, the later one would silently replace the other (../nixos-gaming.nix
       # has one for wowup-cf)
       nixpkgs.config = lib.mkForce {
-        allowUnfreePredicate = pkg:
+        allowUnfreePredicate =
+          pkg:
           lib.elem (lib.getName pkg) (
-            [ "steam" "steam-unwrapped" "wowup-cf" ]
-            ++ lib.optionals nvidia [ "nvidia-x11" "nvidia-settings" ]
+            [
+              "steam"
+              "steam-unwrapped"
+              "wowup-cf"
+            ]
+            ++ lib.optionals nvidia [
+              "nvidia-x11"
+              "nvidia-settings"
+            ]
           );
       };
 
@@ -137,11 +156,20 @@ in
 
       networking.firewall = {
         # Neomoon's proxy, plain and TLS (hosts/desktop.nix relays both to the LAN); Syncthing
-        allowedTCPPorts = [ 8080 8443 22000 ];
+        allowedTCPPorts = [
+          8080
+          8443
+          22000
+        ];
         # Neomoon's iroh node (remote.iroh.port in hosts/desktop.nix); Syncthing and its discovery;
         # the RTP stream announcements
         # (modules/desktop/rtp-receive; the streams' own ports are the sender's choice)
-        allowedUDPPorts = [ 47614 22000 21027 9875 ];
+        allowedUDPPorts = [
+          47614
+          22000
+          21027
+          9875
+        ];
       };
 
       # The Moonlander's raw HID (modules/wm/moonlander-leds) and flashing it
@@ -187,14 +215,26 @@ in
       };
       # niri's recommended fix for the driver hoarding video memory
       environment.etc."nvidia/nvidia-application-profiles-rc.d/50-niri.json".text = builtins.toJSON {
-        rules = [ {
-          pattern = { feature = "procname"; matches = "niri"; };
-          profile = "Limit Free Buffer Pool On Wayland Compositors";
-        } ];
-        profiles = [ {
-          name = "Limit Free Buffer Pool On Wayland Compositors";
-          settings = [ { key = "GLVidHeapReuseRatio"; value = 0; } ];
-        } ];
+        rules = [
+          {
+            pattern = {
+              feature = "procname";
+              matches = "niri";
+            };
+            profile = "Limit Free Buffer Pool On Wayland Compositors";
+          }
+        ];
+        profiles = [
+          {
+            name = "Limit Free Buffer Pool On Wayland Compositors";
+            settings = [
+              {
+                key = "GLVidHeapReuseRatio";
+                value = 0;
+              }
+            ];
+          }
+        ];
       };
     })
   ];

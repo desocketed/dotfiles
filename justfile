@@ -5,7 +5,9 @@ dir := justfile_directory()
 flake := "path:" + dir
 profile := `cat .selected-profile 2>/dev/null || true`
 nix := "nix --extra-experimental-features 'nix-command flakes'"
-nh := nix + " run --inputs-from " + flake + " nixpkgs#nh --"
+# With git beside it: Nix calls it for the inputs that are git repositories, and not every machine has it
+with_git := nix + " shell --inputs-from " + flake + " nixpkgs#gitMinimal nixpkgs#nh -c"
+nh := with_git + " nh"
 
 _list:
     @just --justfile '{{justfile()}}' --list --unsorted
@@ -23,7 +25,7 @@ home: _selected
     copy=$(mktemp -d); trap 'rm -r "$copy"' EXIT
     cp -r --reflink=auto '{{dir}}/.' "$copy"; rm -rf "$copy/.git"
     if [ -n "$neomoon" ]; then
-        {{nix}} flake lock "path:$copy" --override-input neomoon "$neomoon" 2> "$copy/log" || { cat "$copy/log" >&2; exit 1; }
+        {{with_git}} {{nix}} flake lock "path:$copy" --override-input neomoon "$neomoon" 2> "$copy/log" || { cat "$copy/log" >&2; exit 1; }
         rm "$copy/log"
     fi
     {{nh}} home switch "path:$copy" -c {{profile}}
@@ -63,7 +65,7 @@ build package:
 
 # Update the inputs, all of them or the ones named
 update *inputs:
-    {{nix}} flake update --refresh --flake '{{flake}}' {{inputs}}
+    {{with_git}} {{nix}} flake update --refresh --flake '{{flake}}' {{inputs}}
 
 # Evaluate every machine's setup without building, with the local Neomoon and the published one; a
 # warning fails it
@@ -104,11 +106,10 @@ _selected:
 _neomoon:
     #!/bin/sh
     set -eu
-    command -v git > /dev/null || { echo "git is not installed: it finds the local Neomoon (nix shell nixpkgs#git -c just ...)" >&2; exit 1; }
     bare=$HOME/claude/.bare/neomoon.git
     if [ ! -e "$bare" ]; then
         echo "no local Neomoon at $bare: using the published pin of flake.lock" >&2
         exit 0
     fi
-    rev=$(git -C "$bare" rev-parse --verify main) || { echo "cannot read main of $bare" >&2; exit 1; }
+    rev=$({{with_git}} git -C "$bare" rev-parse --verify main) || { echo "cannot read main of $bare" >&2; exit 1; }
     echo "git+file://$bare?ref=main&rev=$rev"

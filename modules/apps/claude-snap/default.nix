@@ -1,11 +1,15 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.modules.claude-snap;
   just = "${pkgs.just}/bin/just -f ${config.home.homeDirectory}/claude/_tools/neomoon/justfile";
 in
 {
-  options.modules.claude-snap.enable =
-    lib.mkEnableOption "hourly snapshots of ~/claude/.bare and .services, pruned to the newest 48 (plus 10 pre-recreate)";
+  options.modules.claude-snap.enable = lib.mkEnableOption "hourly snapshots of ~/claude/.bare and .services, pruned to the newest 48 (plus 10 pre-recreate)";
 
   config = lib.mkIf cfg.enable {
     # `just snap` and `snap-prune` run `sudo -n bcachefs subvolume ...`: needs the sudoers rule

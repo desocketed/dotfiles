@@ -12,7 +12,10 @@ let
   # The options default.nix gives the running system's mounts: keep the two alike
   subvolume = mountpoint: {
     inherit mountpoint;
-    mountOptions = [ "compress=zstd" "noatime" ];
+    mountOptions = [
+      "compress=zstd"
+      "noatime"
+    ];
   };
 in
 {
@@ -38,7 +41,10 @@ in
               type = "filesystem";
               format = "vfat";
               mountpoint = "/boot";
-              mountOptions = [ "fmask=0077" "dmask=0077" ];
+              mountOptions = [
+                "fmask=0077"
+                "dmask=0077"
+              ];
             };
           };
           root = {

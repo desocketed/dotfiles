@@ -1,7 +1,13 @@
-{ pkgs, config, lib, ... }:
+{
+  pkgs,
+  config,
+  lib,
+  ...
+}:
 let
   cfg = config.modules.lubelogger;
-in {
+in
+{
   options.modules.lubelogger.enable = lib.mkEnableOption "the LubeLogger container";
 
   config = lib.mkIf cfg.enable {

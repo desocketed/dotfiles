@@ -1,4 +1,10 @@
-{ pkgs, config, lib, crane, ... }:
+{
+  pkgs,
+  config,
+  lib,
+  crane,
+  ...
+}:
 let
   cfg = config.modules.niri;
   niri-shake-cursor = pkgs.stdenvNoCC.mkDerivation rec {
@@ -24,19 +30,36 @@ let
   # Region recording, toggled by one key (binds.kdl)
   niri-screenrecord = pkgs.writeShellApplication {
     name = "niri-screenrecord";
-    runtimeInputs = with pkgs; [ wf-recorder slurp wl-clipboard libnotify coreutils ];
+    runtimeInputs = with pkgs; [
+      wf-recorder
+      slurp
+      wl-clipboard
+      libnotify
+      coreutils
+    ];
     text = builtins.readFile ./screenrecord.sh;
   };
   # A terminal in the directory of the focused window (binds.kdl)
   terminal-here = pkgs.writeShellApplication {
     name = "terminal-here";
-    runtimeInputs = with pkgs; [ jq coreutils procps python3Minimal ];
+    runtimeInputs = with pkgs; [
+      jq
+      coreutils
+      procps
+      python3Minimal
+    ];
     text = builtins.readFile ./terminal-here.sh;
   };
   # Region QR decode to the clipboard (binds.kdl)
   niri-qr = pkgs.writeShellApplication {
     name = "niri-qr";
-    runtimeInputs = with pkgs; [ grim slurp zbar wl-clipboard libnotify ];
+    runtimeInputs = with pkgs; [
+      grim
+      slurp
+      zbar
+      wl-clipboard
+      libnotify
+    ];
     text = builtins.readFile ./qr.sh;
   };
   # Moonlander layer cheat sheet, toggled by one key (binds.kdl)
@@ -105,7 +128,10 @@ let
   # entry in place of the stock ones, which start the unwrapped niri.
   niriInstalled = pkgs.symlinkJoin {
     name = "niri-installed";
-    paths = [ niri-session wrappedNiri ];
+    paths = [
+      niri-session
+      wrappedNiri
+    ];
     postBuild = ''
       # lib/systemd/user points at the unwrapped units; use the patched ones
       rm "$out/lib/systemd/user"
@@ -125,7 +151,15 @@ let
   # second (all eight on the only one), named by output so no hardware names are needed here.
   # A display of the Tab key's own comes on top (tabDisplay).
   localWorkspaces = builtins.pathExists ./workspaces.kdl;
-  liveFiles = [ "binds" "input" "layout" "misc" "rules" "local" ] ++ lib.optional localWorkspaces "workspaces";
+  liveFiles = [
+    "binds"
+    "input"
+    "layout"
+    "misc"
+    "rules"
+    "local"
+  ]
+  ++ lib.optional localWorkspaces "workspaces";
   defaultWorkspaces =
     let
       primary = lib.findFirst (d: d.main) (lib.head cfg.displays) cfg.displays;
@@ -142,13 +176,17 @@ let
     else
       lib.concatMapStrings (workspace primary) (lib.stringToCharacters "QWER")
       + lib.concatMapStrings (workspace second) (lib.stringToCharacters "ASDF")
-      + lib.optionalString (cfg.tabDisplay != null) (workspace { name = cfg.tabDisplay; } "TAB" + ''
-        binds {
-          Mod+Tab { spawn-sh "~/.config/niri/mine/focus-or-switch-workspace.sh TAB"; }
-          Mod+Shift+Tab { move-column-to-workspace "TAB"; }
-        }
-      '');
-in {
+      + lib.optionalString (cfg.tabDisplay != null) (
+        workspace { name = cfg.tabDisplay; } "TAB"
+        + ''
+          binds {
+            Mod+Tab { spawn-sh "~/.config/niri/mine/focus-or-switch-workspace.sh TAB"; }
+            Mod+Shift+Tab { move-column-to-workspace "TAB"; }
+          }
+        ''
+      );
+in
+{
   options.modules.niri = {
     enable = lib.mkEnableOption "the niri window manager";
     package = lib.mkOption {
@@ -195,24 +233,56 @@ in {
       description = "Output of a ninth workspace, TAB: Mod+Tab goes there, Mod+Shift+Tab moves a column there. For hosts without a workspaces.kdl of their own.";
     };
     focusHold = {
-      enable = lib.mkEnableOption "focus hold: focus stays on a window matching a rule while it is open" // { default = true; };
+      enable =
+        lib.mkEnableOption "focus hold: focus stays on a window matching a rule while it is open"
+        // {
+          default = true;
+        };
       rules = lib.mkOption {
-        type = lib.types.listOf (lib.types.submodule {
-          options = {
-            app_id = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; description = "Regex searched in the app ID."; };
-            title = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; description = "Regex searched in the title."; };
-            max_opens = lib.mkOption { type = lib.types.ints.positive; default = 3; description = "Matching windows opening this many times within window_secs stops the rule being enforced."; };
-            window_secs = lib.mkOption { type = lib.types.ints.positive; default = 30; description = "Seconds in which max_opens opens count as a respawn loop."; };
-            pause_secs = lib.mkOption { type = lib.types.ints.positive; default = 300; description = "Seconds a rule stays unenforced after a respawn loop."; };
-          };
-        });
+        type = lib.types.listOf (
+          lib.types.submodule {
+            options = {
+              app_id = lib.mkOption {
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+                description = "Regex searched in the app ID.";
+              };
+              title = lib.mkOption {
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+                description = "Regex searched in the title.";
+              };
+              max_opens = lib.mkOption {
+                type = lib.types.ints.positive;
+                default = 3;
+                description = "Matching windows opening this many times within window_secs stops the rule being enforced.";
+              };
+              window_secs = lib.mkOption {
+                type = lib.types.ints.positive;
+                default = 30;
+                description = "Seconds in which max_opens opens count as a respawn loop.";
+              };
+              pause_secs = lib.mkOption {
+                type = lib.types.ints.positive;
+                default = 300;
+                description = "Seconds a rule stays unenforced after a respawn loop.";
+              };
+            };
+          }
+        );
         default = [
           { app_id = "^moonlander-cheatsheet$"; }
           { app_id = "pinentry"; }
           # DMS's own polkit agent
-          { app_id = "^com\\.danklinux\\.dms$"; title = "^Authentication$"; }
+          {
+            app_id = "^com\\.danklinux\\.dms$";
+            title = "^Authentication$";
+          }
           { app_id = "gcr-prompter"; }
-          { app_id = "^org\\.keepassxc\\.KeePassXC$"; title = "^Unlock Database"; }
+          {
+            app_id = "^org\\.keepassxc\\.KeePassXC$";
+            title = "^Unlock Database";
+          }
         ];
         description = "Windows that hold focus; both regexes of a rule must match, an unset one matches anything.";
       };
@@ -239,259 +309,319 @@ in {
     ../swaylock
   ];
 
-  config = lib.mkIf cfg.enable (lib.mkMerge [ {
-    modules.fuzzel.enable = lib.mkDefault true;
-    modules.swaylock.enable = lib.mkDefault true;
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
+      {
+        modules.fuzzel.enable = lib.mkDefault true;
+        modules.swaylock.enable = lib.mkDefault true;
 
-    programs.jq.enable = true;
+        programs.jq.enable = true;
 
-    home.packages = [
-      niri-shake-cursor
-    ] ++ lib.optional (cfg.package != null) niriInstalled
-    ++ (with pkgs; [
-      swaybg
-      nirius
-      wl-freeze
-    ]);
+        home.packages = [
+          niri-shake-cursor
+        ]
+        ++ lib.optional (cfg.package != null) niriInstalled
+        ++ (with pkgs; [
+          swaybg
+          nirius
+          wl-freeze
+        ]);
 
-    # The units go to ~/.local/share/systemd/user, which systemd reads and sd-switch does not: a
-    # switch must never stop the running compositor. sd-switch manages ~/.config/systemd/user, and
-    # stops an active unit there whenever the previous generation lacks it (X-RestartIfChanged=false
-    # does not help then); that ends the session and kills the switch, so the generation is never
-    # recorded and every later switch stops niri again. A changed unit takes effect at the next login.
-    xdg.dataFile = lib.mkIf (cfg.package != null) {
-      "systemd/user/niri.service".text = ''
-        [Unit]
-        Description=A scrollable-tiling Wayland compositor
-        BindsTo=graphical-session.target
-        Before=graphical-session.target
-        Wants=graphical-session-pre.target
-        After=graphical-session-pre.target
-        Wants=xdg-desktop-autostart.target
-        Before=xdg-desktop-autostart.target
+        # The units go to ~/.local/share/systemd/user, which systemd reads and sd-switch does not: a
+        # switch must never stop the running compositor. sd-switch manages ~/.config/systemd/user, and
+        # stops an active unit there whenever the previous generation lacks it (X-RestartIfChanged=false
+        # does not help then); that ends the session and kills the switch, so the generation is never
+        # recorded and every later switch stops niri again. A changed unit takes effect at the next login.
+        xdg.dataFile = lib.mkIf (cfg.package != null) {
+          "systemd/user/niri.service".text = ''
+            [Unit]
+            Description=A scrollable-tiling Wayland compositor
+            BindsTo=graphical-session.target
+            Before=graphical-session.target
+            Wants=graphical-session-pre.target
+            After=graphical-session-pre.target
+            Wants=xdg-desktop-autostart.target
+            Before=xdg-desktop-autostart.target
 
-        [Service]
-        Slice=session.slice
-        Type=notify
-        ExecStart=${niriExe} --session
-      '';
-      "systemd/user/niri-shutdown.target".text = ''
-        [Unit]
-        Description=Shutdown running niri session
-        DefaultDependencies=no
-        StopWhenUnneeded=true
-        Conflicts=graphical-session.target graphical-session-pre.target
-        After=graphical-session.target graphical-session-pre.target
-      '';
-    };
-    xdg.configFile."niri/niri.desktop" = lib.mkIf (cfg.package != null) { source = sessionDesktop; };
+            [Service]
+            Slice=session.slice
+            Type=notify
+            ExecStart=${niriExe} --session
+          '';
+          "systemd/user/niri-shutdown.target".text = ''
+            [Unit]
+            Description=Shutdown running niri session
+            DefaultDependencies=no
+            StopWhenUnneeded=true
+            Conflicts=graphical-session.target graphical-session-pre.target
+            After=graphical-session.target graphical-session-pre.target
+          '';
+        };
+        xdg.configFile."niri/niri.desktop" = lib.mkIf (cfg.package != null) { source = sessionDesktop; };
 
-    home.file = {
-      # mine.kdl only holds the includes and stays a store file: niri resolves
-      # them relative to where it was loaded from.
-      "niri-mine" = {
-        source = ./mine.kdl;
-        target = ".config/niri/mine.kdl";
-      };
-      "niri-focus-or-switch-workspace" = {
-        source = ./focus-or-switch-workspace.sh;
-        target = ".config/niri/mine/focus-or-switch-workspace.sh";
-        executable = true;
-      };
-      "niri-focus-or-spawn-cockpit" = {
-        source = ./focus-or-spawn-cockpit.sh;
-        target = ".config/niri/mine/focus-or-spawn-cockpit.sh";
-        executable = true;
-      };
-      # Stable paths for the tools binds.kdl spawns, so the binds work without
-      # ~/.nix-profile on PATH and binds.kdl needs no store paths.
-      "niri-bin" = {
-        source = pkgs.linkFarm "niri-bin" [
-          { name = "wezterm"; path = lib.getExe config.programs.wezterm.package; }
-          { name = "terminal-here"; path = lib.getExe terminal-here; }
-          { name = "mpc"; path = lib.getExe pkgs.mpc; }
-          { name = "playerctl"; path = lib.getExe pkgs.playerctl; }
-          { name = "nu"; path = lib.getExe pkgs.nushell; }
-          { name = "screenrecord"; path = lib.getExe niri-screenrecord; }
-          { name = "qr"; path = lib.getExe niri-qr; }
-          { name = "cheatsheet"; path = lib.getExe moonlander-cheatsheet; }
-          { name = "wl-freeze"; path = lib.getExe pkgs.wl-freeze; }
-        ];
-        target = ".config/niri/bin";
-      };
-      "niri-outputs" = {
-        text = builtins.toString (
-          map
-            (display: ''
-              output "${display.name}" {
-                mode "${toString display.mode.width}x${toString display.mode.height}@${toString display.mode.rate}"
-                scale ${toString display.scale}
-                transform "${display.transform}"
-                position x=${toString display.position.x} y=${toString display.position.y}
-                ${if display.main or false then "focus-at-startup" else ""}
-                ${if display.vrr == "on" then "variable-refresh-rate"
-                  else if display.vrr == "on-demand" then "variable-refresh-rate on-demand=true"
-                  else ""}
-                ${if lib.elem display.transform [ "90" "270" "flipped-90" "flipped-270" ]
-                  then "layout { default-column-width { proportion 1.0; }; }"
-                  else ""}
+        home.file = {
+          # mine.kdl only holds the includes and stays a store file: niri resolves
+          # them relative to where it was loaded from.
+          "niri-mine" = {
+            source = ./mine.kdl;
+            target = ".config/niri/mine.kdl";
+          };
+          "niri-focus-or-switch-workspace" = {
+            source = ./focus-or-switch-workspace.sh;
+            target = ".config/niri/mine/focus-or-switch-workspace.sh";
+            executable = true;
+          };
+          "niri-focus-or-spawn-cockpit" = {
+            source = ./focus-or-spawn-cockpit.sh;
+            target = ".config/niri/mine/focus-or-spawn-cockpit.sh";
+            executable = true;
+          };
+          # Stable paths for the tools binds.kdl spawns, so the binds work without
+          # ~/.nix-profile on PATH and binds.kdl needs no store paths.
+          "niri-bin" = {
+            source = pkgs.linkFarm "niri-bin" [
+              {
+                name = "wezterm";
+                path = lib.getExe config.programs.wezterm.package;
               }
-            '')
-            cfg.displays
+              {
+                name = "terminal-here";
+                path = lib.getExe terminal-here;
+              }
+              {
+                name = "mpc";
+                path = lib.getExe pkgs.mpc;
+              }
+              {
+                name = "playerctl";
+                path = lib.getExe pkgs.playerctl;
+              }
+              {
+                name = "nu";
+                path = lib.getExe pkgs.nushell;
+              }
+              {
+                name = "screenrecord";
+                path = lib.getExe niri-screenrecord;
+              }
+              {
+                name = "qr";
+                path = lib.getExe niri-qr;
+              }
+              {
+                name = "cheatsheet";
+                path = lib.getExe moonlander-cheatsheet;
+              }
+              {
+                name = "wl-freeze";
+                path = lib.getExe pkgs.wl-freeze;
+              }
+            ];
+            target = ".config/niri/bin";
+          };
+          "niri-outputs" = {
+            text = builtins.toString (
+              map (display: ''
+                output "${display.name}" {
+                  mode "${toString display.mode.width}x${toString display.mode.height}@${toString display.mode.rate}"
+                  scale ${toString display.scale}
+                  transform "${display.transform}"
+                  position x=${toString display.position.x} y=${toString display.position.y}
+                  ${if display.main or false then "focus-at-startup" else ""}
+                  ${
+                    if display.vrr == "on" then
+                      "variable-refresh-rate"
+                    else if display.vrr == "on-demand" then
+                      "variable-refresh-rate on-demand=true"
+                    else
+                      ""
+                  }
+                  ${
+                    if
+                      lib.elem display.transform [
+                        "90"
+                        "270"
+                        "flipped-90"
+                        "flipped-270"
+                      ]
+                    then
+                      "layout { default-column-width { proportion 1.0; }; }"
+                    else
+                      ""
+                  }
+                }
+              '') cfg.displays
+            );
+            target = ".config/niri/outputs.kdl";
+          };
+        }
+        // lib.optionalAttrs (!localWorkspaces) {
+          "niri-workspaces" = {
+            text = defaultWorkspaces;
+            target = ".config/niri/mine/workspaces.kdl";
+          };
+        }
+        # Edited in place in the checkout, so changes apply without a rebuild.
+        // builtins.listToAttrs (
+          map (
+            file:
+            lib.nameValuePair "niri-${file}" {
+              source = config.lib.file.mkOutOfStoreSymlink "${config.modules.dotfiles.dir}/modules/wm/niri/${file}.kdl";
+              target = ".config/niri/mine/${file}.kdl";
+            }
+          ) liveFiles
         );
-        target = ".config/niri/outputs.kdl";
-      };
-    }
-    // lib.optionalAttrs (!localWorkspaces) {
-      "niri-workspaces" = {
-        text = defaultWorkspaces;
-        target = ".config/niri/mine/workspaces.kdl";
-      };
-    }
-    # Edited in place in the checkout, so changes apply without a rebuild.
-    // builtins.listToAttrs (map (file: lib.nameValuePair "niri-${file}" {
-      source = config.lib.file.mkOutOfStoreSymlink "${config.modules.dotfiles.dir}/modules/wm/niri/${file}.kdl";
-      target = ".config/niri/mine/${file}.kdl";
-    }) liveFiles);
 
-    # config.kdl stays writable (niri and DMS write it), so it can't be a
-    # store file; make sure it loads ours, on a fresh machine too.
-    home.activation.niriIncludeMine = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      conf="$HOME/.config/niri/config.kdl"
-      if ! grep -qs '^include "mine.kdl"' "$conf"; then
-        run mkdir -p "$(dirname "$conf")"
-        run sh -c "printf '\ninclude \"mine.kdl\"\n' >> \"$conf\""
-      fi
-    '';
+        # config.kdl stays writable (niri and DMS write it), so it can't be a
+        # store file; make sure it loads ours, on a fresh machine too.
+        home.activation.niriIncludeMine = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          conf="$HOME/.config/niri/config.kdl"
+          if ! grep -qs '^include "mine.kdl"' "$conf"; then
+            run mkdir -p "$(dirname "$conf")"
+            run sh -c "printf '\ninclude \"mine.kdl\"\n' >> \"$conf\""
+          fi
+        '';
 
-    services.swayidle = {
-      enable = true;
-      timeouts = [{
-        timeout = 300;
-        command = "niri msg action power-off-monitors";
-        resumeCommand = "niri msg action power-on-monitors";
-      }];
-    };
+        services.swayidle = {
+          enable = true;
+          timeouts = [
+            {
+              timeout = 300;
+              command = "niri msg action power-off-monitors";
+              resumeCommand = "niri msg action power-on-monitors";
+            }
+          ];
+        };
 
-    systemd.user.services.focus-hold = lib.mkIf cfg.focusHold.enable {
-      Unit = {
-        Description = "Keeps Niri's focus on held windows (cheat sheet, pinentry, auth dialogs)";
-        PartOf = [ "graphical-session.target" ];
-        After = [ "graphical-session.target" ];
-      };
-      Service = {
-        ExecStart = "${lib.getExe focus-hold} ${pkgs.writeText "focus-hold.json" (builtins.toJSON cfg.focusHold.rules)}";
-        Restart = "on-failure";
-        RestartSec = 2;
-        # niri comes from the host (/usr/local/bin on the desktop).
-        Environment = [ "PATH=/run/wrappers/bin:%h/.nix-profile/bin:/usr/local/bin:/usr/bin:/run/current-system/sw/bin:/etc/profiles/per-user/%u/bin" ];
-      };
-      Install.WantedBy = [ "graphical-session.target" ];
-    };
+        systemd.user.services.focus-hold = lib.mkIf cfg.focusHold.enable {
+          Unit = {
+            Description = "Keeps Niri's focus on held windows (cheat sheet, pinentry, auth dialogs)";
+            PartOf = [ "graphical-session.target" ];
+            After = [ "graphical-session.target" ];
+          };
+          Service = {
+            ExecStart = "${lib.getExe focus-hold} ${pkgs.writeText "focus-hold.json" (builtins.toJSON cfg.focusHold.rules)}";
+            Restart = "on-failure";
+            RestartSec = 2;
+            # niri comes from the host (/usr/local/bin on the desktop).
+            Environment = [
+              "PATH=/run/wrappers/bin:%h/.nix-profile/bin:/usr/local/bin:/usr/bin:/run/current-system/sw/bin:/etc/profiles/per-user/%u/bin"
+            ];
+          };
+          Install.WantedBy = [ "graphical-session.target" ];
+        };
 
-    # A portal that D-Bus starts before niri has imported WAYLAND_DISPLAY and XDG_CURRENT_DESKTOP never
-    # sees the session: screen share hangs with nothing logged until the portal restarts. niri imports
-    # its environment before it reports ready, so once the graphical session is up the portals are
-    # restarted with it (the same as doing it by hand after every boot).
-    systemd.user.services.portals-after-session = {
-      Unit = {
-        Description = "Restart the desktop portals with the niri session's environment";
-        After = [ "graphical-session.target" ];
-        PartOf = [ "graphical-session.target" ];
-      };
-      Service = {
-        Type = "oneshot";
-        ExecStart = "${config.systemd.user.systemctlPath} --user try-restart xdg-desktop-portal-gnome.service xdg-desktop-portal.service";
-      };
-      Install.WantedBy = [ "graphical-session.target" ];
-    };
+        # A portal that D-Bus starts before niri has imported WAYLAND_DISPLAY and XDG_CURRENT_DESKTOP never
+        # sees the session: screen share hangs with nothing logged until the portal restarts. niri imports
+        # its environment before it reports ready, so once the graphical session is up the portals are
+        # restarted with it (the same as doing it by hand after every boot).
+        systemd.user.services.portals-after-session = {
+          Unit = {
+            Description = "Restart the desktop portals with the niri session's environment";
+            After = [ "graphical-session.target" ];
+            PartOf = [ "graphical-session.target" ];
+          };
+          Service = {
+            Type = "oneshot";
+            ExecStart = "${config.systemd.user.systemctlPath} --user try-restart xdg-desktop-portal-gnome.service xdg-desktop-portal.service";
+          };
+          Install.WantedBy = [ "graphical-session.target" ];
+        };
 
-  } (lib.mkIf (cfg.validateReport != null) {
-    systemd.user.services.niri-validate = {
-      Unit = {
-        Description = "Write niri's config validation result to ${cfg.validateReport}";
-        # DMS writes its files one after the other at a first login: past the default limit of
-        # starts the watch below would fail for good
-        StartLimitIntervalSec = 0;
-      };
-      Service = {
-        Type = "oneshot";
-        ExecStart = "${lib.getExe niri-validate-report} ${lib.escapeShellArg cfg.validateReport}";
-        # niri comes from the host (/usr/local/bin on the desktop).
-        Environment = [ "PATH=/run/wrappers/bin:%h/.nix-profile/bin:/usr/local/bin:/usr/bin:/run/current-system/sw/bin:/etc/profiles/per-user/%u/bin" ];
-      };
-      Install.WantedBy = [ "default.target" ];
-    };
-    # Directories, not files: the files may be symlinks, and editors replace them. The checkout's
-    # niri directory is watched too, as the live files there are only symlinked into ~/.config/niri.
-    systemd.user.paths.niri-validate = {
-      Unit.Description = "Watch the niri config for changes";
-      Path = {
-        PathChanged = [
-          "%h/.config/niri"
-          "%h/.config/niri/mine"
-          "%h/.config/niri/dms"
-          "${config.modules.dotfiles.dir}/modules/wm/niri"
-        ];
-        Unit = "niri-validate.service";
-      };
-      Install.WantedBy = [ "default.target" ];
-    };
-  }) (lib.mkIf cfg.screencastAutoselect {
-    # The backend's own home-manager module installs these into ~/.nix-profile/share, where neither
-    # xdg-desktop-portal nor the session bus looks on a non-NixOS host: the frontend never learns the
-    # backend exists. They go to ~/.local/share, which both read.
-    xdg.dataFile."xdg-desktop-portal/portals/niri-autoselect.portal".text = ''
-      [portal]
-      DBusName=${autoselectBus}
-      Interfaces=org.freedesktop.impl.portal.ScreenCast
-    '';
-    xdg.dataFile."dbus-1/services/${autoselectBus}.service".text = ''
-      [D-BUS Service]
-      Name=${autoselectBus}
-      Exec=${lib.getExe niri-autoselect-portal}
-      SystemdService=niri-autoselect-portal.service
-    '';
-    # Replaces niri's own niri-portals.conf (only the first one found is read): its routing plus
-    # ScreenCast to the autoselect backend, the gnome picker as the fallback.
-    xdg.configFile."xdg-desktop-portal/niri-portals.conf".text = ''
-      [preferred]
-      default=gnome;gtk;
-      org.freedesktop.impl.portal.Access=gtk;
-      org.freedesktop.impl.portal.Notification=gtk;
-      org.freedesktop.impl.portal.Secret=${cfg.secretPortal};
-      org.freedesktop.impl.portal.ScreenCast=niri-autoselect;gnome;
-    '';
+      }
+      (lib.mkIf (cfg.validateReport != null) {
+        systemd.user.services.niri-validate = {
+          Unit = {
+            Description = "Write niri's config validation result to ${cfg.validateReport}";
+            # DMS writes its files one after the other at a first login: past the default limit of
+            # starts the watch below would fail for good
+            StartLimitIntervalSec = 0;
+          };
+          Service = {
+            Type = "oneshot";
+            ExecStart = "${lib.getExe niri-validate-report} ${lib.escapeShellArg cfg.validateReport}";
+            # niri comes from the host (/usr/local/bin on the desktop).
+            Environment = [
+              "PATH=/run/wrappers/bin:%h/.nix-profile/bin:/usr/local/bin:/usr/bin:/run/current-system/sw/bin:/etc/profiles/per-user/%u/bin"
+            ];
+          };
+          Install.WantedBy = [ "default.target" ];
+        };
+        # Directories, not files: the files may be symlinks, and editors replace them. The checkout's
+        # niri directory is watched too, as the live files there are only symlinked into ~/.config/niri.
+        systemd.user.paths.niri-validate = {
+          Unit.Description = "Watch the niri config for changes";
+          Path = {
+            PathChanged = [
+              "%h/.config/niri"
+              "%h/.config/niri/mine"
+              "%h/.config/niri/dms"
+              "${config.modules.dotfiles.dir}/modules/wm/niri"
+            ];
+            Unit = "niri-validate.service";
+          };
+          Install.WantedBy = [ "default.target" ];
+        };
+      })
+      (lib.mkIf cfg.screencastAutoselect {
+        # The backend's own home-manager module installs these into ~/.nix-profile/share, where neither
+        # xdg-desktop-portal nor the session bus looks on a non-NixOS host: the frontend never learns the
+        # backend exists. They go to ~/.local/share, which both read.
+        xdg.dataFile."xdg-desktop-portal/portals/niri-autoselect.portal".text = ''
+          [portal]
+          DBusName=${autoselectBus}
+          Interfaces=org.freedesktop.impl.portal.ScreenCast
+        '';
+        xdg.dataFile."dbus-1/services/${autoselectBus}.service".text = ''
+          [D-BUS Service]
+          Name=${autoselectBus}
+          Exec=${lib.getExe niri-autoselect-portal}
+          SystemdService=niri-autoselect-portal.service
+        '';
+        # Replaces niri's own niri-portals.conf (only the first one found is read): its routing plus
+        # ScreenCast to the autoselect backend, the gnome picker as the fallback.
+        xdg.configFile."xdg-desktop-portal/niri-portals.conf".text = ''
+          [preferred]
+          default=gnome;gtk;
+          org.freedesktop.impl.portal.Access=gtk;
+          org.freedesktop.impl.portal.Notification=gtk;
+          org.freedesktop.impl.portal.Secret=${cfg.secretPortal};
+          org.freedesktop.impl.portal.ScreenCast=niri-autoselect;gnome;
+        '';
 
-    systemd.user.services.niri-autoselect-portal = {
-      Unit = {
-        Description = "ScreenCast portal backend that shares niri's Dynamic Cast Target without a dialog";
-        PartOf = [ "graphical-session.target" ];
-        After = [ "graphical-session.target" ];
-        X-Restart-Triggers = [ "${niri-autoselect-portal}" ];
-      };
-      Service = {
-        Type = "dbus";
-        BusName = autoselectBus;
-        ExecStart = lib.getExe niri-autoselect-portal;
-        Restart = "on-failure";
-      };
-    };
+        systemd.user.services.niri-autoselect-portal = {
+          Unit = {
+            Description = "ScreenCast portal backend that shares niri's Dynamic Cast Target without a dialog";
+            PartOf = [ "graphical-session.target" ];
+            After = [ "graphical-session.target" ];
+            X-Restart-Triggers = [ "${niri-autoselect-portal}" ];
+          };
+          Service = {
+            Type = "dbus";
+            BusName = autoselectBus;
+            ExecStart = lib.getExe niri-autoselect-portal;
+            Restart = "on-failure";
+          };
+        };
 
-    systemd.user.services.niri-cast-autotarget = {
-      Unit = {
-        Description = "Points each new niri Dynamic Cast Target share at the focused monitor";
-        PartOf = [ "graphical-session.target" ];
-        After = [ "graphical-session.target" ];
-      };
-      Service = {
-        ExecStart = lib.getExe niri-cast-autotarget;
-        Restart = "on-failure";
-        RestartSec = 2;
-        # niri comes from the host (/usr/local/bin on the desktop).
-        Environment = [ "PATH=/run/wrappers/bin:%h/.nix-profile/bin:/usr/local/bin:/usr/bin:/run/current-system/sw/bin:/etc/profiles/per-user/%u/bin" ];
-      };
-      Install.WantedBy = [ "graphical-session.target" ];
-    };
-  }) ]);
+        systemd.user.services.niri-cast-autotarget = {
+          Unit = {
+            Description = "Points each new niri Dynamic Cast Target share at the focused monitor";
+            PartOf = [ "graphical-session.target" ];
+            After = [ "graphical-session.target" ];
+          };
+          Service = {
+            ExecStart = lib.getExe niri-cast-autotarget;
+            Restart = "on-failure";
+            RestartSec = 2;
+            # niri comes from the host (/usr/local/bin on the desktop).
+            Environment = [
+              "PATH=/run/wrappers/bin:%h/.nix-profile/bin:/usr/local/bin:/usr/bin:/run/current-system/sw/bin:/etc/profiles/per-user/%u/bin"
+            ];
+          };
+          Install.WantedBy = [ "graphical-session.target" ];
+        };
+      })
+    ]
+  );
 }

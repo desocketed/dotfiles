@@ -1,8 +1,15 @@
-{ pkgs, config, lib, crane, ... }:
+{
+  pkgs,
+  config,
+  lib,
+  crane,
+  ...
+}:
 let
   cfg = config.modules.mpris-ha;
   package = pkgs.callPackage ../../../pkgs/mpris-ha { craneLib = crane.mkLib pkgs; };
-in {
+in
+{
   options.modules.mpris-ha = {
     enable = lib.mkEnableOption "pausing and resuming MPRIS players on command from Home Assistant over MQTT";
     host = lib.mkOption {
@@ -37,14 +44,21 @@ in {
         After = [ "graphical-session.target" ];
       };
       Service = {
-        ExecStart = lib.escapeShellArgs ([
-          (lib.getExe package)
-          "--host" cfg.host
-          "--port" (toString cfg.port)
-          "--id" cfg.id
-        ] ++ lib.optionals (cfg.credentialsFile != null) [
-          "--credentials-file" cfg.credentialsFile
-        ]);
+        ExecStart = lib.escapeShellArgs (
+          [
+            (lib.getExe package)
+            "--host"
+            cfg.host
+            "--port"
+            (toString cfg.port)
+            "--id"
+            cfg.id
+          ]
+          ++ lib.optionals (cfg.credentialsFile != null) [
+            "--credentials-file"
+            cfg.credentialsFile
+          ]
+        );
         Restart = "on-failure";
         RestartSec = 5;
       };

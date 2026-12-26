@@ -1,7 +1,8 @@
 { config, lib, ... }:
 let
   cfg = config.modules.syncthing;
-in {
+in
+{
   options.modules.syncthing.enable = lib.mkEnableOption "Syncthing";
 
   config = lib.mkIf cfg.enable {

@@ -1,4 +1,8 @@
-{ lib, buildGoModule, fetchgit }:
+{
+  lib,
+  buildGoModule,
+  fetchgit,
+}:
 buildGoModule {
   pname = "niri-autoselect-portal";
   version = "0.1.0-unstable-2026-10-08";

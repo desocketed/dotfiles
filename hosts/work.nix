@@ -14,6 +14,12 @@
     enable = true;
     reportRepo = "dsktd/homun-inbox";
     neomacs = true;
-    ports = [ { host = 8080; container = 8080; scope = "host"; } ];
+    ports = [
+      {
+        host = 8080;
+        container = 8080;
+        scope = "host";
+      }
+    ];
   };
 }

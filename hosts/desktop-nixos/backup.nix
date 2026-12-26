@@ -14,7 +14,12 @@
 #
 # btrbk does both: one Perl script on systemd timers that also sends and receives. Snapper only
 # takes snapshots, and brings a D-Bus daemon to do it.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.host;
   toRescue = cfg.backupToRescue.enable;
@@ -22,27 +27,39 @@ let
   pool = "/mnt/pool";
   rescueData = "/mnt/rescue-data";
   target = "${rescueData}/backup-main";
-  mountOptions = [ "compress=zstd" "noatime" ];
+  mountOptions = [
+    "compress=zstd"
+    "noatime"
+  ];
 
   # btrbk has one schedule per configuration, the timer's: two instances, each with its own
   # (services btrbk-btrbk and btrbk-claude, /etc/btrbk/<name>.conf). Both write to the same
   # snapshot directory and target; a snapshot carries its subvolume's name
-  instance = { onCalendar, keepAll, keep, keepOnTarget, subvolumes }: {
-    inherit onCalendar;
-    settings = {
-      timestamp_format = "long";
-      snapshot_preserve_min = keepAll;
-      snapshot_preserve = keep;
-      volume.${pool} = {
-        snapshot_dir = "@snapshots/btrbk";
-        subvolume = lib.genAttrs subvolumes (_: { });
-      } // lib.optionalAttrs toRescue {
-        inherit target;
-        target_preserve_min = "no";
-        target_preserve = keepOnTarget;
+  instance =
+    {
+      onCalendar,
+      keepAll,
+      keep,
+      keepOnTarget,
+      subvolumes,
+    }:
+    {
+      inherit onCalendar;
+      settings = {
+        timestamp_format = "long";
+        snapshot_preserve_min = keepAll;
+        snapshot_preserve = keep;
+        volume.${pool} = {
+          snapshot_dir = "@snapshots/btrbk";
+          subvolume = lib.genAttrs subvolumes (_: { });
+        }
+        // lib.optionalAttrs toRescue {
+          inherit target;
+          target_preserve_min = "no";
+          target_preserve = keepOnTarget;
+        };
       };
     };
-  };
 in
 {
   options.host = {
@@ -80,7 +97,10 @@ in
           keepAll = "2d";
           keep = "14d 4w";
           keepOnTarget = "14d 8w 6m";
-          subvolumes = [ "@home" "@data" ];
+          subvolumes = [
+            "@home"
+            "@data"
+          ];
         };
         # The agents' work changes by the minute: every 15 minutes, all of a day, then one an hour
         # for a week, one a day for two weeks and one a week for a month. Never @build (above)
@@ -100,7 +120,12 @@ in
       fileSystems.${rescueData} = {
         device = "/dev/disk/by-partlabel/disk-rescue-root";
         fsType = "btrfs";
-        options = [ "subvol=@data" "nofail" "x-systemd.device-timeout=10s" ] ++ mountOptions;
+        options = [
+          "subvol=@data"
+          "nofail"
+          "x-systemd.device-timeout=10s"
+        ]
+        ++ mountOptions;
       };
       systemd.services = lib.genAttrs [ "btrbk-btrbk" "btrbk-claude" ] (_: {
         # Without the disk the run fails here, and nothing is written below an empty mount point

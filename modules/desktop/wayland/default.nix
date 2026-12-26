@@ -1,7 +1,8 @@
 { config, lib, ... }:
 let
   cfg = config.modules.wayland;
-in {
+in
+{
   options.modules.wayland.enable = lib.mkEnableOption "Wayland session environment variables";
 
   config = lib.mkIf cfg.enable {

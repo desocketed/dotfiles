@@ -1,7 +1,13 @@
-{ pkgs, config, lib, ... }:
+{
+  pkgs,
+  config,
+  lib,
+  ...
+}:
 let
   cfg = config.modules.tools;
-in {
+in
+{
   options.modules.tools.enable = lib.mkEnableOption "misc CLI tools (paru, zathura, ripgrep, etc.)";
 
   config = lib.mkIf cfg.enable {
@@ -31,9 +37,14 @@ in {
 
     programs.keychain = {
       enable = true;
-      extraFlags = [ "--noask" "--quiet" ];
+      extraFlags = [
+        "--noask"
+        "--quiet"
+      ];
     };
 
-    programs.bacon = { enable = true; };
+    programs.bacon = {
+      enable = true;
+    };
   };
 }

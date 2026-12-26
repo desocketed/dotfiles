@@ -117,7 +117,9 @@
           dms-bar-autohide = pkgs.callPackage ./pkgs/dms-bar-autohide { inherit craneLib; };
           focus-hold = pkgs.callPackage ./pkgs/focus-hold { inherit craneLib; };
           moonlander-cheatsheet = pkgs.callPackage ./pkgs/moonlander-cheatsheet { };
-          moonlander-firmware = pkgs.callPackage ./pkgs/moonlander-firmware.nix { qmkSrc = inputs.qmk_firmware; };
+          moonlander-firmware = pkgs.callPackage ./pkgs/moonlander-firmware.nix {
+            qmkSrc = inputs.qmk_firmware;
+          };
           moonlander-leds = pkgs.callPackage ./pkgs/moonlander-leds { inherit craneLib; };
           mpris-ha = pkgs.callPackage ./pkgs/mpris-ha { inherit craneLib; };
           niri-autoselect-portal = pkgs.callPackage ./pkgs/niri-autoselect-portal { };

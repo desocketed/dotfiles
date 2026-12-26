@@ -1,6 +1,11 @@
 # The external monitors' side of a NixOS host (which monitors and where: hosts/desk.nix): their own
 # settings (brightness, input, picture mode) over DDC/CI
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.host.monitors.ddc;
 in

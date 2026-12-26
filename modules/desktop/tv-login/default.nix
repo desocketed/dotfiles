@@ -1,12 +1,17 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.modules.tv-login;
   play = config.modules.settop-play;
-  script = builtins.replaceStrings
-    [ "#!/usr/bin/env nu" ]
-    [ "#!${pkgs.nushell}/bin/nu" ]
-    (builtins.readFile ./tv-login.nu);
-in {
+  script = builtins.replaceStrings [ "#!/usr/bin/env nu" ] [ "#!${pkgs.nushell}/bin/nu" ] (
+    builtins.readFile ./tv-login.nu
+  );
+in
+{
   options.modules.tv-login = {
     enable = lib.mkEnableOption "`tv-login <service>`: type a streaming login from pass into the focused app on the settop";
     host = lib.mkOption {
@@ -31,7 +36,11 @@ in {
       # the script takes its flags from this wrapper so `tv-login <service>` is all Cal types
       (pkgs.writeShellApplication {
         name = "tv-login";
-        runtimeInputs = [ pkgs.pass pkgs.openssh pkgs.gnupg ];
+        runtimeInputs = [
+          pkgs.pass
+          pkgs.openssh
+          pkgs.gnupg
+        ];
         text = ''
           [ $# -eq 1 ] || { echo "usage: tv-login apple-tv|hbo-max|dropout" >&2; exit 2; }
           exec ${pkgs.nushell}/bin/nu ${pkgs.writeText "tv-login.nu" script} "$1" \

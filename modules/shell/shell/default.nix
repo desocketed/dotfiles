@@ -1,4 +1,9 @@
-{ config, pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 let
   cfg = config.modules.shell;
 
@@ -151,8 +156,13 @@ in
             name = "newline_shift_enter";
             modifier = "shift";
             keycode = "enter";
-            mode = [ "emacs" "vi_insert" ];
-            event = { edit = "insertnewline"; };
+            mode = [
+              "emacs"
+              "vi_insert"
+            ];
+            event = {
+              edit = "insertnewline";
+            };
           }
           # Setting keybindings replaces Nushell's defaults, Tab included, so
           # restate Tab: open the completion menu, or step through it
@@ -160,10 +170,16 @@ in
             name = "completion_menu";
             modifier = "none";
             keycode = "tab";
-            mode = [ "emacs" "vi_insert" ];
+            mode = [
+              "emacs"
+              "vi_insert"
+            ];
             event = {
               until = [
-                { send = "menu"; name = "completion_menu"; }
+                {
+                  send = "menu";
+                  name = "completion_menu";
+                }
                 { send = "menunext"; }
                 { edit = "complete"; }
               ];
@@ -171,10 +187,17 @@ in
           }
         ];
         table.mode = "light";
-        completions.algorithm ="fuzzy";
+        completions.algorithm = "fuzzy";
         # Waits for the edit (C-x # in Emacs), so Nushell reads the buffer back;
         # -n returned at once and the edit was lost
-        buffer_editor = [ "neomacsclient" "-s" "neomacs" "-r" "-a" "neomacs-doom" ];
+        buffer_editor = [
+          "neomacsclient"
+          "-s"
+          "neomacs"
+          "-r"
+          "-a"
+          "neomacs-doom"
+        ];
         completions.external = {
           enable = true;
         };

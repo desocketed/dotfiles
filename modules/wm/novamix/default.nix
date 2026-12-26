@@ -1,10 +1,16 @@
-{ pkgs, config, lib, crane, ... }:
+{
+  pkgs,
+  config,
+  lib,
+  crane,
+  ...
+}:
 let
   cfg = config.modules.novamix;
   package = pkgs.callPackage ../../../pkgs/novamix { craneLib = crane.mkLib pkgs; };
-in {
-  options.modules.novamix.enable =
-    lib.mkEnableOption "Arctis Nova Pro Wireless ChatMix: GAME and CHAT sinks driven by the base station's dial";
+in
+{
+  options.modules.novamix.enable = lib.mkEnableOption "Arctis Nova Pro Wireless ChatMix: GAME and CHAT sinks driven by the base station's dial";
 
   options.modules.novamix.settings = lib.mkOption {
     type = (pkgs.formats.toml { }).type;
@@ -29,7 +35,10 @@ in {
       Unit = {
         Description = "Arctis Nova Pro Wireless ChatMix";
         PartOf = [ "pipewire.service" ];
-        After = [ "pipewire.service" "wireplumber.service" ];
+        After = [
+          "pipewire.service"
+          "wireplumber.service"
+        ];
         Wants = [ "wireplumber.service" ];
       };
       Service = {
@@ -37,7 +46,10 @@ in {
         Restart = "on-failure";
         RestartSec = 2;
         # pw-loopback and wpctl come from the host's PipeWire, not Nix's.
-        Environment = [ "RUST_LOG=info" "PATH=/run/wrappers/bin:/usr/local/bin:/usr/bin:/run/current-system/sw/bin:/etc/profiles/per-user/%u/bin" ];
+        Environment = [
+          "RUST_LOG=info"
+          "PATH=/run/wrappers/bin:/usr/local/bin:/usr/bin:/run/current-system/sw/bin:/etc/profiles/per-user/%u/bin"
+        ];
       };
       Install.WantedBy = [ "default.target" ];
     };

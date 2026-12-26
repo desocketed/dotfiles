@@ -1,10 +1,22 @@
-{ lib, stdenv, qmk, gcc-arm-embedded, python3, qmkSrc, userspace ? ../qmk }:
+{
+  lib,
+  stdenv,
+  qmk,
+  gcc-arm-embedded,
+  python3,
+  qmkSrc,
+  userspace ? ../qmk,
+}:
 # The dsktd Moonlander keymap, built as a QMK userspace against the pinned upstream QMK tree.
 stdenv.mkDerivation {
   pname = "moonlander-firmware";
   version = "0.34.8-3";
   src = qmkSrc;
-  nativeBuildInputs = [ qmk gcc-arm-embedded python3 ];
+  nativeBuildInputs = [
+    qmk
+    gcc-arm-embedded
+    python3
+  ];
   postPatch = ''
     patchShebangs util
     cp -r --no-preserve=mode ${userspace}/keyboards/. keyboards/

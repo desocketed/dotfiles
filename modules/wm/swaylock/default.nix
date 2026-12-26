@@ -1,7 +1,13 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.modules.swaylock;
-in {
+in
+{
   options.modules.swaylock = {
     enable = lib.mkEnableOption "swaylock";
     # Nix's swaylock links Nix's PAM, which can't load the host's PAM modules on a
@@ -18,8 +24,9 @@ in {
     };
     programs.swaylock = {
       enable = true;
-      package = lib.mkIf cfg.systemBinary
-        (pkgs.writeShellScriptBin "swaylock" ''exec /usr/bin/swaylock "$@"'');
+      package = lib.mkIf cfg.systemBinary (
+        pkgs.writeShellScriptBin "swaylock" ''exec /usr/bin/swaylock "$@"''
+      );
       settings = {
         color = "000000";
         show-failed-attempts = true;

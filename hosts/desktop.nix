@@ -1,5 +1,11 @@
 # The desktop's home-manager profile; its NixOS side is ./desktop-nixos
-{ config, lib, pkgs, zen-browser, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  zen-browser,
+  ...
+}:
 let
   # The official client from Discord's own download, which updates itself (pkgs/discord-bootstrap)
   discord = pkgs.callPackage ../pkgs/discord-bootstrap { };
@@ -13,10 +19,13 @@ let
   # `nproc` says on the machine: 32 gives "12-15,28-31". null pins nothing
   threads = config.desktop.threads;
   pin =
-    if threads == null then null
+    if threads == null then
+      null
     else
-      let cores = threads / 2;
-      in "${toString (cores - 4)}-${toString (cores - 1)},${toString (threads - 4)}-${toString (threads - 1)}";
+      let
+        cores = threads / 2;
+      in
+      "${toString (cores - 4)}-${toString (cores - 1)},${toString (threads - 4)}-${toString (threads - 1)}";
 
   displays = import ./desk.nix {
     main = center_display;
@@ -31,7 +40,9 @@ let
 in
 {
   options.desktop.threads = lib.mkOption {
-    type = lib.types.nullOr (lib.types.addCheck lib.types.ints.positive (n: n >= 16 && lib.mod n 2 == 0));
+    type = lib.types.nullOr (
+      lib.types.addCheck lib.types.ints.positive (n: n >= 16 && lib.mod n 2 == 0)
+    );
     default = 32;
     description = "The CPU's thread count (`nproc`), which the container CPU pin is derived from; set it in hosts/local.nix when it is not 32. null pins nothing.";
   };
@@ -60,10 +71,24 @@ in
         # One DMS bar per monitor (DMS hides a whole bar, never one screen of it). DMS numbers the
         # two BenQs from the left (0 the centre one); -1 is the number of one plugged in alone
         barScreens =
-          let benq = n: { model = "BenQ EX271QMZ"; modelIndex = n; };
-          in [ [ (benq 0) (benq (-1)) ] [ (benq 1) ] ];
+          let
+            benq = n: {
+              model = "BenQ EX271QMZ";
+              modelIndex = n;
+            };
+          in
+          [
+            [
+              (benq 0)
+              (benq (-1))
+            ]
+            [ (benq 1) ]
+          ];
         # Each bar hides while its workspace is empty (OLED); with both hidden the cursor hides too
-        hideEmptyBars = { ${center_display} = 0; ${right_display} = 1; };
+        hideEmptyBars = {
+          ${center_display} = 0;
+          ${right_display} = 1;
+        };
       };
       moonlander-leds.enable = true;
       novamix = {
@@ -138,13 +163,30 @@ in
       # The Mechanic's own container beside the Manager's: each watches the other's heartbeat
       roles = [ "mechanic" ];
       # Both editor slots follow her too, so she has a tab beside the Manager's
-      editorNext = { stable = [ "manager" "mechanic" ]; dev = [ "manager" "mechanic" ]; };
+      editorNext = {
+        stable = [
+          "manager"
+          "mechanic"
+        ];
+        dev = [
+          "manager"
+          "mechanic"
+        ];
+      };
       # /dev/dri in the containers: Neomacs draws on the GPU instead of in software
       gpu = true;
       # The proxy on the LAN, plain and TLS: a phone downloads its APK and pairs on the TLS port
       ports = [
-        { host = 8080; container = 8080; scope = "lan"; }
-        { host = 8443; container = 8443; scope = "lan"; }
+        {
+          host = 8080;
+          container = 8080;
+          scope = "lan";
+        }
+        {
+          host = 8443;
+          container = 8443;
+          scope = "lan";
+        }
       ];
       # The phone reaches this machine's Neomoon over iroh (no shared network needed), with an app of
       # its own beside the laptop's: Neomoon builds and signs the APK itself (unit neomoon-apk)

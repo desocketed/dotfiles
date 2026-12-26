@@ -1,7 +1,8 @@
 { config, lib, ... }:
 let
   cfg = config.modules.notifications;
-in {
+in
+{
   options.modules.notifications.enable = lib.mkEnableOption "the mako notification daemon";
 
   config = lib.mkIf cfg.enable {
