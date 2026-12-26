@@ -1,0 +1,9 @@
+# Copy to local.nix (gitignored): the Cachix cache of your machines, said once. The home setup pulls
+# from it and pushes to it (modules.dotfiles.cachix), the NixOS hosts read from it for every
+# build (host.cachix), so the first `just home` of a new install is fetched, not compiled. Either
+# option set in its own local.nix wins over this file.
+{
+  name = "yourcache";
+  # As shown by cachix, the part after the colon
+  publicKey = "AAAA...=";
+}

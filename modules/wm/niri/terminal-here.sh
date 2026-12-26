@@ -18,7 +18,7 @@ wezterm_dir() {
 
 if [ -n "$pid" ]; then
 	case $app in
-	emacs | neomacs*) dir=$(emacs-dir "$pid" || true) ;;
+	neomacs*) dir=$(emacs-dir "$pid" || true) ;;
 	org.wezfurlong.wezterm) dir=$(wezterm_dir 2>/dev/null || true) ;;
 	foot | kitty)
 		child=$(pgrep -o -P "$pid" || true)

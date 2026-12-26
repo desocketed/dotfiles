@@ -1,0 +1,47 @@
+# Copy to local.nix (gitignored): who may log in to this machine, its names and its disks. One file
+# serves both installs (desktop and desktop-rescue). host.user and host.authorizedKeys have no
+# default, and neither has the disk of the install being built, so a build without them fails.
+{ ... }:
+{
+  host.user = "you";
+  host.authorizedKeys = [
+    # "ssh-ed25519 AAAA... you@laptop"
+  ];
+  # The password of a fresh install, as a hash: `mkpasswd -m yescrypt` (on the installer:
+  # `nix --experimental-features "nix-command flakes" run nixpkgs#mkpasswd -- -m yescrypt`). Used
+  # only when the account is made; later changes are `passwd`'s
+  # host.initialHashedPassword = "$y$...";
+
+  # The Cachix cache the whole machine reads from comes from ../cachix/local.nix, for this and the
+  # home setup alike; set host.cachix.name and .publicKey here only to differ from it
+
+  # The machine's names on the network, one per install
+  # host.name = "desktop";
+  # host.rescue.name = "desktop-rescue";
+
+  # THE DISK THAT THE RESCUE INSTALL WIPES (#desktop-rescue): the Sabrent, from
+  # `ls -l /dev/disk/by-id/ | grep -i sabrent` (the name without -partN and without _1 at its end)
+  # host.rescue.disk = "/dev/disk/by-id/nvme-Sabrent_MODEL_SERIAL";
+
+  # THE DISK THAT THE MAIN INSTALL WIPES (#desktop): the Samsung 990 PRO 4 TB, from
+  # `ls -l /dev/disk/by-id/ | grep -i samsung`
+  # host.disk = "/dev/disk/by-id/nvme-Samsung_SSD_990_PRO_4TB_SERIAL";
+
+  # The build output (~/claude/.build) on another disk than the pool: the label of a partition made
+  # by hand, mounted when it is there (./disk.nix). Without it the pool's @build holds it
+  # host.buildDisk = "build";
+
+  # Only the rescue install: join the WireGuard hub (off by default). The private key is this
+  # system's own, in a file outside the store: `wg genkey > /etc/wireguard/hub.key` as root, mode
+  # 600; its `wg pubkey` goes to the hub
+  # host.rescue.wireguard = {
+  #   enable = true;
+  #   address = "10.0.0.3";
+  #   # privateKeyFile = "/etc/wireguard/hub.key"; # default
+  #   hub = {
+  #     publicKey = "...";
+  #     endpoint = "hub.example.net:51820";
+  #     network = "10.0.0.0/24";
+  #   };
+  # };
+}

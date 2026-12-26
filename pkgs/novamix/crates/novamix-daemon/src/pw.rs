@@ -3,6 +3,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::collections::VecDeque;
 use std::process::Child;
 use std::process::Command;
 use std::rc::Rc;
@@ -65,6 +66,62 @@ struct StreamNode {
     props: HashMap<String, String>,
 }
 
+/// The `target.object` writes of our own on the loopbacks' streams whose events have not come yet.
+/// They come later, from the main loop, when the upstream may be another one already: taken for a
+/// move in a mixer, the event of a write before the last one moves everything back, whose own
+/// events do the same again, without end.
+#[derive(Default)]
+struct Echoes {
+    /// The serials written, oldest first, by stream.
+    written: HashMap<u32, VecDeque<i64>>,
+    /// The serial each stream's last event had.
+    seen: HashMap<u32, i64>,
+}
+
+impl Echoes {
+    /// `serial` was written on the stream `subject`. The value it has already makes no event.
+    fn wrote(
+        &mut self,
+        subject: u32,
+        serial: i64,
+    ) {
+        let written = self.written.entry(subject).or_default();
+        if written.back().or(self.seen.get(&subject)) != Some(&serial) {
+            written.push_back(serial);
+        }
+    }
+
+    /// An event says that `subject` has `serial` now (none: cleared): whether it is of our own
+    /// write. A new listener is told the last value only, so what was written before it is done too.
+    fn heard(
+        &mut self,
+        subject: u32,
+        serial: Option<i64>,
+    ) -> bool {
+        let Some(serial) = serial else {
+            self.seen.remove(&subject);
+            return false;
+        };
+        self.seen.insert(subject, serial);
+        let Some(written) = self.written.get_mut(&subject) else {
+            return false;
+        };
+        let at = written.iter().position(|own| *own == serial);
+        if let Some(at) = at {
+            written.drain(..=at);
+        }
+        at.is_some()
+    }
+
+    fn forget(
+        &mut self,
+        subject: u32,
+    ) {
+        self.written.remove(&subject);
+        self.seen.remove(&subject);
+    }
+}
+
 #[derive(Default)]
 struct PwAudioInner {
     /// What the sinks are called.
@@ -102,6 +159,8 @@ struct PwAudioInner {
     links: HashMap<u32, (u32, u32)>,
     /// The default metadata, watched for the user moving a loopback's stream in a mixer.
     metadata: Option<(Metadata, MetadataListener)>,
+    /// Our own writes on it, so that their events are not taken for the user's.
+    echoes: Echoes,
     /// Told when one of our sinks or a playback stream appears or goes away.
     on_change: Option<Box<dyn Fn()>>,
 }
@@ -242,7 +301,6 @@ impl PwAudio {
     ) -> Result<()> {
         let before = {
             let mut inner = self.inner.borrow_mut();
-            // First, so the metadata events of our own writes are seen to agree
             let before = (inner.target.replace(name.to_string()), inner.how.clone(), inner.standin);
             inner.how = how.into();
             inner.standin = false;
@@ -289,6 +347,7 @@ impl PwAudio {
                     return Err(anyhow!("pw-metadata: {status}"));
                 }
             }
+            self.inner.borrow_mut().echoes.wrote(output, serial.into());
         }
         Ok(())
     }
@@ -317,13 +376,17 @@ impl PwAudio {
             Back(String),
         }
         let which = {
+            // None: cleared, when the node goes away
+            let serial = value.and_then(|value| value.parse::<i64>().ok());
+            if self.inner.borrow_mut().echoes.heard(subject, serial) {
+                return;
+            }
             let inner = self.inner.borrow();
             let Some(node) = inner.names.get(&subject).filter(|node| inner.sinks.is_output(node))
             else {
                 return;
             };
-            // Cleared when the node goes away
-            let Some(serial) = value.and_then(|value| value.parse::<i64>().ok()) else {
+            let Some(serial) = serial else {
                 return;
             };
             let upstream = inner
@@ -432,6 +495,7 @@ impl PwAudio {
             inner.nodes.retain(|bound| bound.id != id);
             inner.streams.retain(|stream| stream.id != id);
             inner.names.remove(&id);
+            inner.echoes.forget(id);
             let link = inner.links.remove(&id).is_some();
             link || inner.nodes.len() + inner.streams.len() != count
         };
@@ -988,6 +1052,48 @@ mod test {
         candidates.insert(2, candidate("headset", 2000, 500));
         candidates.insert(3, candidate("hdmi", 2000, 900));
         assert!(best(&candidates).unwrap() == "hdmi");
+    }
+
+    /// The start of 2026-12-24: HDMI announced, then the mixer moves to the headset, and only then
+    /// the events of both come.
+    #[test]
+    fn test_late_echoes_are_no_moves() {
+        let (hdmi, headset) = (62, 77);
+        let mut echoes = Echoes::default();
+        for serial in [hdmi, headset] {
+            for stream in [65, 67, 69] {
+                echoes.wrote(stream, serial);
+            }
+        }
+        for serial in [hdmi, headset] {
+            for stream in [65, 67, 69] {
+                assert!(echoes.heard(stream, Some(serial)));
+            }
+        }
+        // Back to HDMI in the mixer: the user's, as is one that comes between two of ours
+        assert!(!echoes.heard(65, Some(hdmi)));
+        echoes.wrote(65, headset);
+        assert!(!echoes.heard(65, Some(90)));
+        assert!(echoes.heard(65, Some(headset)));
+    }
+
+    #[test]
+    fn test_a_write_without_an_event_hides_no_move() {
+        let mut echoes = Echoes::default();
+        echoes.wrote(65, 62);
+        echoes.wrote(65, 62);
+        assert!(echoes.heard(65, Some(62)));
+        echoes.wrote(65, 62); // it has that value: no event will come
+        assert!(!echoes.heard(65, Some(77)));
+        assert!(!echoes.heard(65, Some(62)));
+        // A listener that came late hears the last value only
+        echoes.wrote(67, 62);
+        echoes.wrote(67, 77);
+        assert!(echoes.heard(67, Some(77)));
+        assert!(!echoes.heard(67, Some(62)));
+        echoes.wrote(67, 77);
+        echoes.forget(67);
+        assert!(!echoes.heard(67, Some(77)));
     }
 
     #[test]

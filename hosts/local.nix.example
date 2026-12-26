@@ -14,6 +14,10 @@
   #   side = "ABC Vendor Model SERIAL-B";
   # };
 
+  # Desktop only: the CPU's thread count (`nproc`) when it is not 32; Neomoon's container CPU pin
+  # is derived from it (hosts/desktop.nix). null pins nothing
+  # desktop.threads = 32;
+
   # Desktop only: where `settop play <url>` sends videos (key: ~/.ssh/settop-play).
   # modules.settop-play = {
   #   host = "192.0.2.10";
@@ -22,7 +26,8 @@
   #   targets.deck = { host = "deck.local"; user = "deck"; };
   # };
 
-  # Optional Cachix binary cache to pull from and push to.
+  # Optional Cachix binary cache to pull from and push to. Better in cachix/local.nix (see
+  # cachix/local.nix.example), which the NixOS side reads too; set here, it wins for the home setup.
   # modules.dotfiles.cachix = {
   #   name = "your-cache";
   #   publicKey = "base64-key-from-cachix";

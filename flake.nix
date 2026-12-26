@@ -17,15 +17,17 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     doomemacs = {
-      url = "git+https://github.com/doomemacs/core?submodules=1";
+      url = "git+https://github.com/doomemacs/core?shallow=1&submodules=1";
       flake = false;
     };
     nixgl = {
       url = "github:nix-community/nixGL";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Only the firmware build (`just build moonlander-firmware`) fetches this; the profiles fetch their
+    # one file of the same rev (pkgs/moonlander-keyboard-json.nix, whose hash goes with the rev)
     qmk_firmware = {
-      url = "git+https://github.com/qmk/qmk_firmware?rev=8252b6309752f0be6882c387e15989ba51323d8f&submodules=1";
+      url = "git+https://github.com/qmk/qmk_firmware?rev=8252b6309752f0be6882c387e15989ba51323d8f&shallow=1&submodules=1";
       flake = false;
     };
     # Own nixpkgs: following ours rebuilt DMS (and its deps) on every nixpkgs bump
@@ -42,15 +44,19 @@
       url = "github:NixOS/nixos-hardware";
       flake = false;
     };
-    # Desktop niri follows upstream main instead of the nixpkgs release
-    niri = {
-      url = "github:niri-wm/niri";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     # The launcher every host runs: `just update neomoon` moves it to the newest published commit; the
     # desktop and the framework run the local repository's main instead (the justfile overrides this input)
     neomoon = {
       url = "github:dsktd/neomoon";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # The NixOS installs (hosts/*-nixos): declarative partitioning, and the desktop's Secure Boot
+    disko = {
+      url = "github:nix-community/disko/v1.13.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/v1.2.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # Zen is not in nixpkgs: the community flake repackages the upstream release binaries
@@ -89,11 +95,9 @@
               crane
               dms
               neomacs
-              niri
               nixgl
               nixos-hardware
               neomoon
-              qmk_firmware
               zen-browser
               ;
           };
@@ -108,14 +112,13 @@
       packages.${system} =
         let
           craneLib = inputs.crane.mkLib pkgs;
-          qmkSrc = inputs.qmk_firmware;
         in
         {
           dms-bar-autohide = pkgs.callPackage ./pkgs/dms-bar-autohide { inherit craneLib; };
           focus-hold = pkgs.callPackage ./pkgs/focus-hold { inherit craneLib; };
-          moonlander-cheatsheet = pkgs.callPackage ./pkgs/moonlander-cheatsheet { inherit qmkSrc; };
-          moonlander-firmware = pkgs.callPackage ./pkgs/moonlander-firmware.nix { inherit qmkSrc; };
-          moonlander-leds = pkgs.callPackage ./pkgs/moonlander-leds { inherit craneLib qmkSrc; };
+          moonlander-cheatsheet = pkgs.callPackage ./pkgs/moonlander-cheatsheet { };
+          moonlander-firmware = pkgs.callPackage ./pkgs/moonlander-firmware.nix { qmkSrc = inputs.qmk_firmware; };
+          moonlander-leds = pkgs.callPackage ./pkgs/moonlander-leds { inherit craneLib; };
           mpris-ha = pkgs.callPackage ./pkgs/mpris-ha { inherit craneLib; };
           niri-autoselect-portal = pkgs.callPackage ./pkgs/niri-autoselect-portal { };
           novamix = pkgs.callPackage ./pkgs/novamix { inherit craneLib; };
@@ -125,15 +128,58 @@
       # the others bring their own niri).
       checks.${system}.niri-work = inputs.self.homeConfigurations.work.config.modules.niri.check;
 
+      # The rescue system of a USB stick (hosts/rescue)
+      nixosConfigurations.rescue = nixpkgs.lib.nixosSystem {
+        modules = [
+          { nixpkgs.hostPlatform = system; }
+          ./hosts/rescue
+        ];
+      };
+
       # The NixOS side of the hosts that run NixOS (`just system`)
+      # A stick that lets another machine set up the one it is booted on (hosts/installer)
+      nixosConfigurations.installer = nixpkgs.lib.nixosSystem {
+        modules = [
+          { nixpkgs.hostPlatform = system; }
+          ./hosts/installer
+        ];
+      };
       nixosConfigurations.framework = nixpkgs.lib.nixosSystem {
-        modules = [ ./hosts/framework-nixos ];
+        modules = [
+          # Only for reinstalls: hosts/framework-nixos/disk.nix turns its config off
+          inputs.disko.nixosModules.disko
+          ./hosts/framework-nixos
+          # What the community found this model needs: panel self-refresh off (it hangs), the fingerprint
+          # reader, the light sensor, Framework's own tool
+          "${inputs.nixos-hardware}/framework/13-inch/7040-amd"
+        ];
+      };
+
+      # The desktop twice, each on its own disk (hosts/desktop-nixos): the main system, and the same
+      # one with the recovery tools on the machine's second disk
+      nixosConfigurations.desktop = nixpkgs.lib.nixosSystem {
+        modules = [
+          inputs.disko.nixosModules.disko
+          inputs.lanzaboote.nixosModules.lanzaboote
+          ./hosts/desktop-nixos
+        ];
+      };
+      nixosConfigurations.desktop-rescue = nixpkgs.lib.nixosSystem {
+        modules = [
+          inputs.disko.nixosModules.disko
+          inputs.lanzaboote.nixosModules.lanzaboote
+          ./hosts/desktop-nixos
+          { host.install = "rescue"; }
+        ];
       };
 
       homeConfigurations = {
         "framework" = mkHost ./hosts/framework.nix;
         "work" = mkHost ./hosts/work.nix;
         "desktop" = mkHost ./hosts/desktop.nix;
+        # The same profile under the rescue install's name: `just system` and `just home` go by one
+        # name (.selected-profile), and on that disk it must never be the main system's
+        "desktop-rescue" = mkHost ./hosts/desktop.nix;
       };
     };
 }

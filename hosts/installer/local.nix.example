@@ -1,0 +1,15 @@
+# Copy to local.nix (gitignored). The image built from it holds the private key: do not share it.
+{
+  installer = {
+    authorizedKeys = [
+      # "ssh-ed25519 AAAA... agent"
+    ];
+    address = "10.0.0.2";
+    privateKey = "..."; # wg genkey; its `wg pubkey` goes to the hub
+    hub = {
+      publicKey = "...";
+      endpoint = "hub.example.net:51820";
+      network = "10.0.0.0/24";
+    };
+  };
+}

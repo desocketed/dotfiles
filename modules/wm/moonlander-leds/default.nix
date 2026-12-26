@@ -1,7 +1,7 @@
-{ pkgs, config, lib, crane, qmk_firmware, ... }:
+{ pkgs, config, lib, crane, ... }:
 let
   cfg = config.modules.moonlander-leds;
-  package = pkgs.callPackage ../../../pkgs/moonlander-leds { craneLib = crane.mkLib pkgs; qmkSrc = qmk_firmware; };
+  package = pkgs.callPackage ../../../pkgs/moonlander-leds { craneLib = crane.mkLib pkgs; };
 in {
   options.modules.moonlander-leds.enable =
     lib.mkEnableOption "Moonlander LEDs driven by desktop state (Niri workspaces, MPRIS) over raw HID";

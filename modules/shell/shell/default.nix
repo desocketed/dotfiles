@@ -2,8 +2,11 @@
 let
   cfg = config.modules.shell;
 
+  # A frame of the Neomacs daemon (modules/apps/emacs); without one, a Neomacs of its own.
+  editor = "neomacsclient -s neomacs -c -a neomacs-doom";
+
   aliases = {
-    e = "emacsclient -n";
+    e = "neomacsclient -s neomacs -n -a neomacs-doom";
     tmp = "cd $(mktemp -d)";
     tree = "lt";
     watch = "watch -n 1";
@@ -60,9 +63,8 @@ in
 
     # Exported by hm-session-vars.sh, which zsh sources from .zshenv.
     home.sessionVariables = {
-      ALTERNATE_EDITOR = "";
-      EDITOR = "emacsclient -c";
-      VISUAL = "emacsclient -c -a emacs";
+      EDITOR = editor;
+      VISUAL = editor;
       TERM = "xterm";
       SSH_AGENT_PID = "";
       SSH_AUTH_SOCK = "$XDG_RUNTIME_DIR/gnupg/S.gpg-agent.ssh";
@@ -172,7 +174,7 @@ in
         completions.algorithm ="fuzzy";
         # Waits for the edit (C-x # in Emacs), so Nushell reads the buffer back;
         # -n returned at once and the edit was lost
-        buffer_editor = [ "emacsclient" "-r" ];
+        buffer_editor = [ "neomacsclient" "-s" "neomacs" "-r" "-a" "neomacs-doom" ];
         completions.external = {
           enable = true;
         };

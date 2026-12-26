@@ -63,8 +63,9 @@ in {
     xdg.configFile."wireplumber/wireplumber.conf.d/99-framework-speakers.conf" = lib.mkIf cfg.framework13.enable {
       source = "${speakers}/share/wireplumber/wireplumber.conf.d/99-laptop.conf";
     };
-    # WirePlumber loads the filters itself, and finds LV2 plugins by this path only
-    xdg.configFile."systemd/user/wireplumber.service.d/lv2.conf" = lib.mkIf cfg.framework13.enable {
+    # WirePlumber loads the filters itself, and finds LV2 plugins by this path only. Drop-ins apply in
+    # the order of their names, wherever they are: NixOS sets this variable too, in overrides.conf
+    xdg.configFile."systemd/user/wireplumber.service.d/zz-lv2.conf" = lib.mkIf cfg.framework13.enable {
       text = ''
         [Service]
         Environment=LV2_PATH=${lv2}

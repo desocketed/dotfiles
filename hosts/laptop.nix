@@ -17,36 +17,22 @@ let
       transform = "normal";
       scale = 1.0;
     }
-    {
-      name = monitors.main;
-      main = true;
-      mode = {
-        width = 2560;
-        height = 1440;
-        rate = 239.999;
-      };
-      position = {
-        x = 2880;
-        y = 570;
-      };
-      transform = "normal";
-      scale = 1.0;
-    }
-    {
-      name = monitors.side;
-      mode = {
-        width = 2560;
-        height = 1440;
-        rate = 239.999;
-      };
-      position = {
-        x = 5440;
-        y = 0;
-      };
-      transform = "270";
-      scale = 1.0;
-    }
-  ];
+  ]
+  # The desk (hosts/desk.nix), right of the panel
+  ++ import ./desk.nix {
+    inherit (monitors) main side;
+    x = 2880;
+    y = 570;
+    rates = {
+      main = 239.999;
+      side = 239.999;
+    };
+    # No background colours on this laptop
+    bg = {
+      main = null;
+      side = null;
+    };
+  };
 in
 {
   modules = {

@@ -67,7 +67,8 @@ user chose GLOBAL as default, WirePlumber is on its fallback, the highest-priori
   `output.*` nodes exist the daemon writes `target.node` (node id) and `target.object` (serial)
   for each on the default metadata, the pair pipewire-pulse writes for a move, so a mixer shows
   the real sink instead of "Default (GLOBAL)". The daemon binds the default metadata and watches
-  `target.object` on those three nodes: a value it did not write is a user move in a mixer. A
+  `target.object` on those three nodes: a value it did not write is a user move in a mixer (it
+  keeps a list of its own writes, whose events come later than the next write may). A
   real sink is `novamix output` (all three retargeted, remembered, logged `upstream set from the
   mixer: <sink>`); one of our own sinks is put back, and so is the default sink when it is one
   of ours (pipewire-pulse writes -1 for a move to the default; a real default counts as chosen).

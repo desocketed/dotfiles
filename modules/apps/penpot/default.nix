@@ -111,6 +111,12 @@ in
   config = lib.mkIf cfg.enable {
     home.packages = [ penpot ];
 
+    # Neomoon's sessions start and stop it as their service "penpot"
+    programs.neomoon.hostServices.penpot = {
+      unit = "penpot.target";
+      inherit (cfg) port;
+    };
+
     systemd.user.targets.penpot.Unit = {
       Description = "Penpot";
       Wants = map (n: "podman-penpot-${n}.service") [

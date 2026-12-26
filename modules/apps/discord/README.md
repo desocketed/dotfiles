@@ -9,6 +9,10 @@ turned off in its settings. This option hides the ones it fetches over REST. It 
 desktop host only (`hosts/desktop.nix`). Altering the client's traffic is against Discord's Terms
 of Service; that risk is accepted.
 
+The desktop runs NixOS, without `/usr/bin/discord`: `command` there is the launcher of
+`pkgs/discord-bootstrap`. Read it wherever this file says `/usr/bin/discord`; to start the client
+without the filter, run that package's `bin/discord` from the store (`command`'s value).
+
 Parts:
 
 - `discord-noquests.service` (user unit, `pkgs/discord-noquests`): an HTTP proxy on

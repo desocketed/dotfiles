@@ -1,127 +1,181 @@
-{ config, pkgs, niri, ... }:
+# The desktop's home-manager profile; its NixOS side is ./desktop-nixos
+{ config, lib, pkgs, zen-browser, ... }:
 let
-  center_display = "DP-1";
-  right_display = "DP-2";
+  # The official client from Discord's own download, which updates itself (pkgs/discord-bootstrap)
+  discord = pkgs.callPackage ../pkgs/discord-bootstrap { };
 
-  displays = [
-    {
-      name = center_display;
-      main = true;
-      bg = "#100116";
-      mode = {
-        width = 2560;
-        height = 1440;
-        rate = 164.998;
-      };
-      position = {
-        x = 0;
-        y = 570;
-      };
-      transform = "normal";
-      scale = 1.0;
-    }
-    {
-      name = right_display;
-      bg = "#000000";
-      mode = {
-        width = 2560;
-        height = 1440;
-        rate = 59.951;
-      };
-      position = {
-        x = 2560;
-        y = 0;
-      };
-      transform = "270";
-      scale = 1.0;
-    }
-  ];
+  # The two monitors by make, model and serial (as in ./framework.nix, which shares them through
+  # the KVM), so connector names do not matter. The serials are in local.nix
+  center_display = config.modules.dotfiles.monitors.main;
+  right_display = config.modules.dotfiles.monitors.side;
+
+  # The Manager's container gets the last four cores and their SMT siblings. `threads` is what
+  # `nproc` says on the machine: 32 gives "12-15,28-31". null pins nothing
+  threads = config.desktop.threads;
+  pin =
+    if threads == null then null
+    else
+      let cores = threads / 2;
+      in "${toString (cores - 4)}-${toString (cores - 1)},${toString (threads - 4)}-${toString (threads - 1)}";
+
+  displays = import ./desk.nix {
+    main = center_display;
+    side = right_display;
+    x = 0;
+    y = 570;
+    rates = {
+      main = 164.998;
+      side = 59.951;
+    };
+  };
 in
 {
-  modules = {
-    niri = {
-      enable = true;
-      # Upstream main, not the nixpkgs release
-      package = niri.packages.${pkgs.stdenv.hostPlatform.system}.niri;
-      displays = displays;
-      # Read by agents that cannot see ~/.config
-      validateReport = "${config.home.homeDirectory}/claude/.dropbox/niri-validate.txt";
-      # Screen shares start on the focused monitor, no picker
-      screencastAutoselect = true;
-    };
-    notifications.enable = true;
-    # The desktop never locks: no swaylock, no lock bind (see the dms module too)
-    swaylock.enable = false;
-    dms.enable = true;
-    # One DMS bar per monitor (DMS hides a whole bar, never one screen of it): each hides while
-    # its workspace is empty (OLED); with both hidden the cursor hides too
-    dms.hideEmptyBars = { "DP-1" = 0; "DP-2" = 2; };
-    moonlander-leds.enable = true;
-    novamix = {
-      enable = true;
-      settings = {
-        take_default = true;
-        sinks = {
-          game = "MEDIA";
-          chat = "CHAT";
-          global = "GLOBAL";
+  options.desktop.threads = lib.mkOption {
+    type = lib.types.nullOr (lib.types.addCheck lib.types.ints.positive (n: n >= 16 && lib.mod n 2 == 0));
+    default = 32;
+    description = "The CPU's thread count (`nproc`), which the container CPU pin is derived from; set it in hosts/local.nix when it is not 32. null pins nothing.";
+  };
+
+  config = {
+    modules = {
+      # NixOS (hosts/desktop-nixos): no nixGL
+      dotfiles.nixos = true;
+      niri = {
+        enable = true;
+        # NixOS installs niri, its units and session file
+        package = null;
+        displays = displays;
+        # Read by agents that cannot see ~/.config
+        validateReport = "${config.home.homeDirectory}/claude/.dropbox/niri-validate.txt";
+        # Screen shares start on the focused monitor, no picker
+        screencastAutoselect = true;
+        # The keyring here is oo7 (hosts/nixos-common.nix)
+        secretPortal = "oo7-portal"; # the name of its .portal file
+      };
+      notifications.enable = true;
+      # The desktop never locks: no swaylock, no lock bind (see the dms module too)
+      swaylock.enable = false;
+      dms = {
+        enable = true;
+        # One DMS bar per monitor (DMS hides a whole bar, never one screen of it). DMS numbers the
+        # two BenQs from the left (0 the centre one); -1 is the number of one plugged in alone
+        barScreens =
+          let benq = n: { model = "BenQ EX271QMZ"; modelIndex = n; };
+          in [ [ (benq 0) (benq (-1)) ] [ (benq 1) ] ];
+        # Each bar hides while its workspace is empty (OLED); with both hidden the cursor hides too
+        hideEmptyBars = { ${center_display} = 0; ${right_display} = 1; };
+      };
+      moonlander-leds.enable = true;
+      novamix = {
+        enable = true;
+        settings = {
+          take_default = true;
+          sinks = {
+            game = "MEDIA";
+            chat = "CHAT";
+            global = "GLOBAL";
+          };
         };
       };
+      # TODO: off until the launcher's `just snap` knows btrfs (it runs `bcachefs subvolume`, and the
+      # unit expects /usr/bin); ~/claude/.bare and .services are not snapshotted meanwhile
+      claude-snap.enable = false;
+
+      audio.enable = true;
+      # The native client's Quest banners: filtered by a local proxy (modules/apps/discord/README.md).
+      # discord.enable (the Firefox app) stays off: its `discord` desktop entry clashes with the
+      # client's
+      discord.phoenixNoQuests = {
+        enable = true;
+        command = "${discord}/bin/discord";
+      };
+      jellyfin.enable = true;
+      lubelogger.enable = false;
+      music.enable = true;
+      media-exclusive.enable = true;
+      presence.enable = true;
+      rtp-receive.enable = true;
+      settop-play.enable = true;
+      syncthing.enable = true;
+      tv-login.enable = true;
+      wayland.enable = true;
+
+      dev.enable = true;
+      emacs.enable = true;
+      shell.enable = true;
+      terminal.enable = true;
+      tools.enable = true;
     };
-    claude-snap.enable = true;
 
-    audio.enable = true;
-    discord.enable = true;
-    # The native client's Quest banners: filtered by a local proxy (modules/apps/discord/README.md)
-    discord.phoenixNoQuests.enable = true;
-    jellyfin.enable = true;
-    lubelogger.enable = false;
-    music.enable = true;
-    media-exclusive.enable = true;
-    presence.enable = true;
-    rtp-receive.enable = true;
-    settop-play.enable = true;
-    syncthing.enable = true;
-    tv-login.enable = true;
-    wayland.enable = true;
+    # Unfree, allowed by name
+    nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "discord-bootstrap";
 
-    dev.enable = true;
-    emacs = {
-      enable = true;
-      neomacs.enable = true;
-    };
-    shell.enable = true;
-    terminal.enable = true;
-    tools.enable = true;
-  };
-
-  home.packages = [ pkgs.qmk ];
-
-  programs.neomoon = {
-    enable = true;
-    # neom and the host service run from the store: `just home` builds them from the local main
-    fromStore = true;
-    autoFollow.enable = false;
-    cpuset = "12-15,28-31";
-    kvm = true;
-    # Neomoon stays a Doom build from this checkout (it is visible in the containers)
-    config = "${config.modules.dotfiles.dir}/doom";
-    ports = [
-      { host = 8080; container = 8080; scope = "lan"; }
-      { host = 8443; container = 8443; scope = "lan"; }
-      # neomoon-iroh's direct path; host 47613 is taken by passt (iroh's own outbound)
-      { host = 47614; container = 47613; proto = "udp"; scope = "lan"; }
+    home.packages = [
+      pkgs.qmk
+      # For its desktop entry and icon: the Quest filter's `discord` wins over this one's
+      (lib.lowPrio discord)
+      # What the distribution provided before NixOS, as on the laptop (./framework.nix)
+      pkgs.firefox
+      # Mod+Z in niri (binds.kdl)
+      zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.beta
+      pkgs.adwaita-icon-theme
+      pkgs.pwvucontrol
+      pkgs.python3Minimal # Missing dependency of neomoon
     ];
-  };
 
-  # When the default sink is missing (a missing default sink), WirePlumber
-  # falls back to the sink with the highest priority: make that the headset, not HDMI or onboard
-  xdg.configFile."wireplumber/wireplumber.conf.d/51-headset-first.conf".text = ''
-    monitor.alsa.rules = [
-      {
-        matches = [ { node.name = "~alsa_output.*SteelSeries_Arctis_Nova_Pro_Wireless.*" } ]
-        actions = { update-props = { priority.session = 2000 } }
-      }
-    ]
-  '';
+    services.podman.enable = true; # Missing dependency of neomoon
+    programs.neomoon = {
+      enable = true;
+      # neom and the host service run from the store: `just home` builds them from the local main
+      fromStore = true;
+      autoFollow.enable = false;
+      cpuset = pin;
+      kvm = true;
+      # Neomoon stays a Doom build from this checkout (it is visible in the containers)
+      config = "${config.modules.dotfiles.dir}/doom";
+      # As on the laptop (./framework.nix):
+      neomacs = true;
+      # The Mechanic's own container beside the Manager's: each watches the other's heartbeat
+      roles = [ "mechanic" ];
+      # Both editor slots follow her too, so she has a tab beside the Manager's
+      editorNext = { stable = [ "manager" "mechanic" ]; dev = [ "manager" "mechanic" ]; };
+      # /dev/dri in the containers: Neomacs draws on the GPU instead of in software
+      gpu = true;
+      # The proxy on the LAN, plain and TLS: a phone downloads its APK and pairs on the TLS port
+      ports = [
+        { host = 8080; container = 8080; scope = "lan"; }
+        { host = 8443; container = 8443; scope = "lan"; }
+      ];
+      # The phone reaches this machine's Neomoon over iroh (no shared network needed), with an app of
+      # its own beside the laptop's: Neomoon builds and signs the APK itself (unit neomoon-apk)
+      remote = {
+        gateway.enable = true;
+        iroh = {
+          enable = true;
+          # The node's direct path on the LAN, relayed by the launcher (the hand-written relay it
+          # replaces took host 47614 too; hosts/desktop-nixos opens it in the firewall)
+          port = 47614;
+        };
+        apk = {
+          enable = true;
+          appId = "net.dsktd.neomoon.desktop";
+          appName = "Neomoon Desktop";
+        };
+      };
+      # The user's choices, one line each:
+      # reportRepo = "dsktd/homun-inbox";  # where `neom-report` files bugs (the laptop's inbox)
+      # memory = "24g";                    # each role's container at most; default 60 % of the machine's
+    };
+
+    # When the default sink is missing (a missing default sink), WirePlumber
+    # falls back to the sink with the highest priority: make that the headset, not HDMI or onboard
+    xdg.configFile."wireplumber/wireplumber.conf.d/51-headset-first.conf".text = ''
+      monitor.alsa.rules = [
+        {
+          matches = [ { node.name = "~alsa_output.*SteelSeries_Arctis_Nova_Pro_Wireless.*" } ]
+          actions = { update-props = { priority.session = 2000 } }
+        }
+      ]
+    '';
+  };
 }

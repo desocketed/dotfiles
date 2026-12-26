@@ -1,5 +1,5 @@
 # Installed from the store so checking out a branch can't change the hooks.
-{ pkgs, doom, doomConfigLink }:
+{ pkgs, neomacsDoom, doomConfigLink }:
 let
   emptyTree = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
@@ -14,11 +14,11 @@ let
 
     git diff --quiet "$old" "$new" -- doom/init.el doom/packages.el && exit 0
 
-    echo "doom: init.el or packages.el changed, running doom sync..."
-    if ${doom} sync; then
-      echo "doom: sync done. Restart Emacs to apply (systemctl --user restart emacs)."
+    echo "doom: init.el or packages.el changed, running neomacs-doom sync..."
+    if ${neomacsDoom}/bin/neomacs-doom sync; then
+      echo "doom: sync done. Restart Neomacs to apply (systemctl --user restart neomacs)."
     else
-      echo "doom: WARNING: doom sync failed; run it manually." >&2
+      echo "doom: WARNING: neomacs-doom sync failed; run it manually." >&2
     fi
   '';
 

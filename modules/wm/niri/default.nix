@@ -1,4 +1,4 @@
-{ pkgs, config, lib, crane, qmk_firmware, ... }:
+{ pkgs, config, lib, crane, ... }:
 let
   cfg = config.modules.niri;
   niri-shake-cursor = pkgs.stdenvNoCC.mkDerivation rec {
@@ -40,7 +40,7 @@ let
     text = builtins.readFile ./qr.sh;
   };
   # Moonlander layer cheat sheet, toggled by one key (binds.kdl)
-  moonlander-cheatsheet = pkgs.callPackage ../../../pkgs/moonlander-cheatsheet { qmkSrc = qmk_firmware; };
+  moonlander-cheatsheet = pkgs.callPackage ../../../pkgs/moonlander-cheatsheet { };
   focus-hold = pkgs.callPackage ../../../pkgs/focus-hold { craneLib = crane.mkLib pkgs; };
   # Screen sharing without the picker (screencastAutoselect)
   niri-autoselect-portal = pkgs.callPackage ../../../pkgs/niri-autoselect-portal { };
@@ -123,6 +123,7 @@ let
   '';
   # workspaces.kdl is machine-local; without one, QWER go on the primary display and ASDF on the
   # second (all eight on the only one), named by output so no hardware names are needed here.
+  # A display of the Tab key's own comes on top (tabDisplay).
   localWorkspaces = builtins.pathExists ./workspaces.kdl;
   liveFiles = [ "binds" "input" "layout" "misc" "rules" "local" ] ++ lib.optional localWorkspaces "workspaces";
   defaultWorkspaces =
@@ -140,7 +141,13 @@ let
       lib.concatMapStrings (name: "workspace \"${name}\"\n") (lib.stringToCharacters "QWERASDF")
     else
       lib.concatMapStrings (workspace primary) (lib.stringToCharacters "QWER")
-      + lib.concatMapStrings (workspace second) (lib.stringToCharacters "ASDF");
+      + lib.concatMapStrings (workspace second) (lib.stringToCharacters "ASDF")
+      + lib.optionalString (cfg.tabDisplay != null) (workspace { name = cfg.tabDisplay; } "TAB" + ''
+        binds {
+          Mod+Tab { spawn-sh "~/.config/niri/mine/focus-or-switch-workspace.sh TAB"; }
+          Mod+Shift+Tab { move-column-to-workspace "TAB"; }
+        }
+      '');
 in {
   options.modules.niri = {
     enable = lib.mkEnableOption "the niri window manager";
@@ -171,10 +178,21 @@ in {
       default = if cfg.package == null then null else niriCheck;
       description = "Build fails when an installed niri file reaches the unwrapped binary.";
     };
+    secretPortal = lib.mkOption {
+      type = lib.types.str;
+      default = "gnome-keyring";
+      description = "The portal backend that keeps secrets for sandboxed programs: named as its file in share/xdg-desktop-portal/portals (gnome-keyring, oo7-portal).";
+    };
     displays = lib.mkOption {
       type = import ../displays.nix { inherit lib; };
       default = [ ];
       description = "Physical outputs to configure.";
+    };
+    tabDisplay = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "eDP-1";
+      description = "Output of a ninth workspace, TAB: Mod+Tab goes there, Mod+Shift+Tab moves a column there. For hosts without a workspaces.kdl of their own.";
     };
     focusHold = {
       enable = lib.mkEnableOption "focus hold: focus stays on a window matching a rule while it is open" // { default = true; };
@@ -291,8 +309,6 @@ in {
         source = pkgs.linkFarm "niri-bin" [
           { name = "wezterm"; path = lib.getExe config.programs.wezterm.package; }
           { name = "terminal-here"; path = lib.getExe terminal-here; }
-          { name = "emacs"; path = "${config.services.emacs.package}/bin/emacs"; }
-          { name = "emacsclient"; path = "${config.services.emacs.package}/bin/emacsclient"; }
           { name = "mpc"; path = lib.getExe pkgs.mpc; }
           { name = "playerctl"; path = lib.getExe pkgs.playerctl; }
           { name = "nu"; path = lib.getExe pkgs.nushell; }
@@ -313,6 +329,9 @@ in {
                 transform "${display.transform}"
                 position x=${toString display.position.x} y=${toString display.position.y}
                 ${if display.main or false then "focus-at-startup" else ""}
+                ${if display.vrr == "on" then "variable-refresh-rate"
+                  else if display.vrr == "on-demand" then "variable-refresh-rate on-demand=true"
+                  else ""}
                 ${if lib.elem display.transform [ "90" "270" "flipped-90" "flipped-270" ]
                   then "layout { default-column-width { proportion 1.0; }; }"
                   else ""}
@@ -389,7 +408,12 @@ in {
 
   } (lib.mkIf (cfg.validateReport != null) {
     systemd.user.services.niri-validate = {
-      Unit.Description = "Write niri's config validation result to ${cfg.validateReport}";
+      Unit = {
+        Description = "Write niri's config validation result to ${cfg.validateReport}";
+        # DMS writes its files one after the other at a first login: past the default limit of
+        # starts the watch below would fail for good
+        StartLimitIntervalSec = 0;
+      };
       Service = {
         Type = "oneshot";
         ExecStart = "${lib.getExe niri-validate-report} ${lib.escapeShellArg cfg.validateReport}";
@@ -435,7 +459,7 @@ in {
       default=gnome;gtk;
       org.freedesktop.impl.portal.Access=gtk;
       org.freedesktop.impl.portal.Notification=gtk;
-      org.freedesktop.impl.portal.Secret=gnome-keyring;
+      org.freedesktop.impl.portal.Secret=${cfg.secretPortal};
       org.freedesktop.impl.portal.ScreenCast=niri-autoselect;gnome;
     '';
 

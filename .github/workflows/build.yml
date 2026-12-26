@@ -1,4 +1,4 @@
-name: cachix
+name: build
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: cachix-${{ github.ref }}
+  group: build-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -18,25 +18,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
-      - uses: cachix/cachix-action@v16
-        with:
-          name: ${{ vars.CACHIX_CACHE }}
-          # Without the secret the cache is only read, never pushed to.
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-      # The action goes on when an upload is refused, and the run was green with an empty cache: a
-      # token that cannot write must end it here, not after an hour of building
-      - name: The cache takes uploads
-        env:
-          TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
-        run: |
-          [ -n "$TOKEN" ] || exit 0   # without the secret it is only read
-          date > "$RUNNER_TEMP/upload-test"
-          cachix push '${{ vars.CACHIX_CACHE }}' "$(nix store add-file "$RUNNER_TEMP/upload-test")"
       # Personal values live in the gitignored hosts/local.nix; build with the example's placeholders.
       # Flakes only see files git knows about, hence the intent-to-add.
       - run: cp hosts/local.nix.example hosts/local.nix && git add -f -N hosts/local.nix
       # One build each: a profile that does not evaluate (the framework's may use a Neomoon newer than
-      # the pinned one) must not keep the others out of the cache. Shared packages are built once
+      # the pinned one) must not keep the others from being tried. Shared packages are built once
       - run: |
           failed=
           for out in \

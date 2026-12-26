@@ -1,4 +1,4 @@
-# Everything for this repository. The profile (framework, desktop, work) is kept in
+# Everything for this repository. The profile (framework, desktop, desktop-rescue, work) is kept in
 # .selected-profile: set it once per machine with `just profile <name>`.
 
 dir := justfile_directory()
@@ -6,10 +6,6 @@ flake := "path:" + dir
 profile := `cat .selected-profile 2>/dev/null || true`
 nix := "nix --extra-experimental-features 'nix-command flakes'"
 nh := nix + " run --inputs-from " + flake + " nixpkgs#nh --"
-
-# The machines Neomoon is developed on run the local repository's main, not the published pin
-neomoon := `git -C ~/claude/.bare/neomoon.git rev-parse --verify -q main 2>/dev/null || true`
-override := if neomoon == "" { "" } else { "--override-input neomoon git+file://" + home_directory() + "/claude/.bare/neomoon.git?ref=main&rev=" + neomoon }
 
 _list:
     @just --justfile '{{justfile()}}' --list --unsorted
@@ -20,13 +16,31 @@ home: _selected
     # The local Neomoon goes into the lock file of a copy: overridden on this one, Nix warns at every
     # step that it does not save that
     set -eu
+    neomoon=
+    case '{{profile}}' in
+        desktop | desktop-rescue | framework) neomoon=$('{{just_executable()}}' --justfile '{{justfile()}}' _neomoon) ;;
+    esac
     copy=$(mktemp -d); trap 'rm -r "$copy"' EXIT
     cp -r --reflink=auto '{{dir}}/.' "$copy"; rm -rf "$copy/.git"
-    {{ if profile =~ '^(desktop|framework)$' { nix + " flake lock \"path:$copy\" " + replace(override, "&", "\\&") + " 2> \"$copy/log\" || { cat \"$copy/log\" >&2; exit 1; }; rm \"$copy/log\"" } else { "" } }}
+    if [ -n "$neomoon" ]; then
+        {{nix}} flake lock "path:$copy" --override-input neomoon "$neomoon" 2> "$copy/log" || { cat "$copy/log" >&2; exit 1; }
+        rm "$copy/log"
+    fi
     {{nh}} home switch "path:$copy" -c {{profile}}
 
-# Switch the NixOS system: shows what changes and asks first
+# Switch the NixOS system: shows what changes and asks first; without a change it says so
 system: _selected
+    #!/bin/sh
+    # nh prints its summary and asks even when the built system is the one that runs
+    set -eu
+    dir=$(mktemp -d)
+    trap 'rm -rf "$dir"' EXIT
+    {{nh}} os build '{{flake}}' -H {{profile}} --diff never -o "$dir/system"
+    new=$(readlink -f "$dir/system")
+    if [ "$new" = "$(readlink -f /run/current-system)" ] && [ "$new" = "$(readlink -f /nix/var/nix/profiles/system)" ]; then
+        echo "nothing to switch: this system is already running and is the one that boots"
+        exit 0
+    fi
     {{nh}} os switch '{{flake}}' -H {{profile}} --ask
 
 # What exactly the last system switch changed: packages, then every file under /etc line by line
@@ -51,8 +65,27 @@ build package:
 update *inputs:
     {{nix}} flake update --refresh --flake '{{flake}}' {{inputs}}
 
-# Evaluate every machine's setup without building; a warning fails it
-check: (_eval "framework" override) (_eval "desktop" override) (_eval "work" "")
+# Evaluate every machine's setup without building, with the local Neomoon and the published one; a
+# warning fails it
+check:
+    #!/bin/sh
+    set -eu
+    neomoon=$('{{just_executable()}}' --justfile '{{justfile()}}' _neomoon)
+    check() {
+        echo "checking $1${2:+ with the local Neomoon}"
+        {{nix}} eval --raw --option abort-on-warn true --no-write-lock-file \
+            ${2:+--override-input neomoon "$2"} \
+            "{{flake}}#homeConfigurations.$1.activationPackage.drvPath" > /dev/null
+    }
+    # As the machines with a local Neomoon build them (desktop-rescue is desktop's profile)
+    if [ -n "$neomoon" ]; then
+        check framework "$neomoon"
+        check desktop "$neomoon"
+    fi
+    # The published pin: work, and what a fresh machine without a local clone builds
+    for name in framework desktop desktop-rescue work; do
+        check "$name" ""
+    done
 
 # Remove generations older than a week (the last three stay), then what nothing uses
 clean:
@@ -63,8 +96,19 @@ profile name:
     echo {{name}} > '{{dir}}/.selected-profile'
 
 _selected:
-    @[ -n '{{profile}}' ] || { echo "which machine is this? just profile framework (or desktop, work)" >&2; exit 1; }
+    @[ -n '{{profile}}' ] || { echo "which machine is this? just profile framework (or desktop, desktop-rescue, work)" >&2; exit 1; }
 
-_eval name override:
-    @echo "checking {{name}}"
-    @{{nix}} eval --raw --option abort-on-warn true --no-write-lock-file {{replace(override, "&", "\\&")}} '{{flake}}#homeConfigurations.{{name}}.activationPackage.drvPath' > /dev/null
+# The machines Neomoon is developed on run the local repository's main, not the published pin: its
+# flake reference, or nothing (and a line saying so) where there is no local repository. Never
+# nothing without saying so: the published one may not build these profiles
+_neomoon:
+    #!/bin/sh
+    set -eu
+    command -v git > /dev/null || { echo "git is not installed: it finds the local Neomoon (nix shell nixpkgs#git -c just ...)" >&2; exit 1; }
+    bare=$HOME/claude/.bare/neomoon.git
+    if [ ! -e "$bare" ]; then
+        echo "no local Neomoon at $bare: using the published pin of flake.lock" >&2
+        exit 0
+    fi
+    rev=$(git -C "$bare" rev-parse --verify main) || { echo "cannot read main of $bare" >&2; exit 1; }
+    echo "git+file://$bare?ref=main&rev=$rev"

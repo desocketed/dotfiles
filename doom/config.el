@@ -214,7 +214,7 @@
   (after! apheleia
     (add-to-list 'apheleia-formatters '(nufmt "nufmt" "--stdin"))))
 
-;; Kitty keyboard protocol in terminal frames (emacsclient -t). kkp only
+;; Kitty keyboard protocol in terminal frames (neomacsclient -t). kkp only
 ;; talks to tty terminals, so graphical frames are left alone.
 (use-package! kkp
   :hook (tty-setup . global-kkp-mode))
@@ -263,7 +263,8 @@
         (socket (expand-file-name "~/claude/.services/emacs/socket")))
     (cond ((file-executable-p script) (call-process script nil 0 nil))
           ((file-exists-p socket)
-           (call-process "emacsclient" nil 0 nil "-s" socket "-n" "-c" "--eval" "(claude-cockpit)"))
+           (call-process (or (executable-find "neomacsclient") "emacsclient")
+                         nil 0 nil "-s" socket "-n" "-c" "--eval" "(claude-cockpit)"))
           (t (user-error "Homun is not running here")))))
 (map! :leader :desc "Homun cockpit" "o c" #'pg/homun-cockpit)
 

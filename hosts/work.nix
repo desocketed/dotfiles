@@ -6,8 +6,6 @@
   # from this flake's newer Mesa refuses the host's older amdgpu DRM and renders in software
   modules.niri.package = null;
 
-  modules.emacs.neomacs.enable = true;
-
   # Non-NixOS, where Nix's swaylock cannot load the host PAM modules and rejects every
   # password: lock with the distro's /usr/bin/swaylock (needs the distro package)
   modules.swaylock.systemBinary = true;

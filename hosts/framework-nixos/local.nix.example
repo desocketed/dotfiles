@@ -10,4 +10,7 @@
   # A fresh install's password (only used when the account is created; later changes are
   # `passwd`'s). Without it, set one with `passwd` before relying on sudo or the lock screen.
   # host.initialHashedPassword = "$y$..."; # mkpasswd -m yescrypt
+
+  # Only for a reinstall (REINSTALL.md): THE DISK IT WIPES, from `ls -l /dev/disk/by-id/`
+  # host.disk = "/dev/disk/by-id/nvme-MODEL_SERIAL";
 }

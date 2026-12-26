@@ -46,6 +46,11 @@ lib.types.listOf (lib.types.submodule {
       default = "normal";
       description = "Output transform, as niri spells it.";
     };
+    vrr = lib.mkOption {
+      type = lib.types.nullOr (lib.types.enum [ "on" "on-demand" ]);
+      default = null;
+      description = "Variable refresh rate: always, or only while a window whose rule asks for it is shown.";
+    };
     scale = lib.mkOption {
       type = lib.types.number;
       default = 1.0;

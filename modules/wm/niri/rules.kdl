@@ -4,7 +4,6 @@ window-rule {
   open-focused false
 }
 window-rule {
-  match app-id="^emacs$"
   match app-id="^(neomacs|neomoon)"
   match app-id="^kitty$"
   match app-id="^org.wezfurlong.wezterm$"
@@ -112,4 +111,12 @@ window-rule {
 window-rule {
   match app-id="com.danklinux.dms" title="Authentication"
   open-focused true
+}
+// Games: variable refresh rate, on the outputs that have it on demand (the desktop stays at a
+// fixed rate, where an OLED would flicker)
+window-rule {
+  match app-id="^gamescope$"
+  match app-id="^steam_app_"
+  match app-id=r#"(?i)^wow.*\.exe$"#
+  variable-refresh-rate true
 }

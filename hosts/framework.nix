@@ -6,65 +6,50 @@
 # warning: package `serde_derive v1.0.229` in Cargo.lock is yanked in registry `crates-io`
 # warning: package `serde v1.0.229` in Cargo.lock is yanked in registry `crates-io`
 
-{ config, lib, pkgs, zen-browser, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  zen-browser,
+  ...
+}:
 let
   # The desktop's two monitors on this laptop's dock, named by make, model and serial: the dock's
   # connector names (DP-5, DP-6) change between plugs. The serials are in local.nix
   center_display = config.modules.dotfiles.monitors.main;
   right_display = config.modules.dotfiles.monitors.side;
 
-  # The desktop's arrangement (hosts/desktop.nix), moved right by the built-in panel's logical
-  # width (2256x1504 at 1.5 is 1504x1002). The externals come first: the workspaces go on the
-  # main display and the next one in the list, and move to the panel while those are unplugged
-  displays = [
-    {
-      name = center_display;
-      main = true;
-      bg = "#100116";
-      mode = {
-        width = 2560;
-        height = 1440;
-        # The highest rate this link offers for it
-        rate = 144.006;
+  # The desk (hosts/desk.nix), moved right by the built-in panel's logical width (2256x1504 at 1.5
+  # is 1504x1002). The externals come first: the workspaces go on the main display and the next one
+  # in the list, and move to the panel while those are unplugged
+  displays =
+    import ./desk.nix {
+      main = center_display;
+      side = right_display;
+      x = 1504;
+      y = 570;
+      rates = {
+        main = 144.006;
+        side = 59.951;
       };
-      position = {
-        x = 1504;
-        y = 570;
-      };
-      transform = "normal";
-      scale = 1.0;
     }
-    {
-      name = right_display;
-      bg = "#000000";
-      mode = {
-        width = 2560;
-        height = 1440;
-        rate = 59.951;
-      };
-      position = {
-        x = 4064;
-        y = 0;
-      };
-      transform = "270";
-      scale = 1.0;
-    }
-    {
-      # Left of the centre monitor, bottom edges level (570 + 1440 - 1002)
-      name = "eDP-1";
-      mode = {
-        width = 2256;
-        height = 1504;
-        rate = 59.999;
-      };
-      position = {
-        x = 0;
-        y = 1008;
-      };
-      transform = "normal";
-      scale = 1.5;
-    }
-  ];
+    ++ [
+      {
+        # Left of the centre monitor, bottom edges level (570 + 1440 - 1002)
+        name = "eDP-1";
+        mode = {
+          width = 2256;
+          height = 1504;
+          rate = 59.999;
+        };
+        position = {
+          x = 0;
+          y = 1008;
+        };
+        transform = "normal";
+        scale = 1.5;
+      }
+    ];
 in
 {
   imports = [ ./laptop.nix ];
@@ -72,6 +57,10 @@ in
   modules = {
     # In place of laptop.nix's list (another panel, HDMI names); a plain value would be appended
     niri.displays = lib.mkForce displays;
+    # The third display is the built-in panel: Tab is its key, beside QWER and ASDF
+    niri.tabDisplay = "eDP-1";
+    # The keyring here is oo7 (hosts/framework-nixos)
+    niri.secretPortal = "oo7-portal"; # the name of its .portal file
     # NixOS (hosts/framework-nixos): no nixGL
     dotfiles.nixos = true;
     # NixOS installs niri, its units and session file
@@ -84,13 +73,28 @@ in
       # A bar per monitor. DMS numbers the two BenQs from the left (0 the centre one); -1 is the
       # number of one plugged in alone
       barScreens =
-        let benq = n: { model = "BenQ EX271QMZ"; modelIndex = n; };
-        in [ [ "eDP-1" ] [ (benq 0) (benq (-1)) ] [ (benq 1) ] ];
+        let
+          benq = n: {
+            model = "BenQ EX271QMZ";
+            modelIndex = n;
+          };
+        in
+        [
+          [ "eDP-1" ]
+          [
+            (benq 0)
+            (benq (-1))
+          ]
+          [ (benq 1) ]
+        ];
       # Comes up again and again (the user, 2026-12-24)
       hideNotifications = [ "Power status" ];
       # The externals' bars hide while their workspace is empty, as on the desktop (OLED); the
       # panel keeps its bar
-      hideEmptyBars = { ${center_display} = 1; ${right_display} = 2; };
+      hideEmptyBars = {
+        ${center_display} = 1;
+        ${right_display} = 2;
+      };
     };
     audio.enable = true;
     # The desktop's headset mix, sinks named alike. Unlike there it does not take the default sink:
@@ -104,7 +108,6 @@ in
         global = "GLOBAL";
       };
     };
-    emacs.neomacs.enable = true;
     # `penpot` starts it, `penpot stop` ends it
     penpot.enable = true;
   };
@@ -121,13 +124,28 @@ in
     # The Mechanic's own container beside the Manager's: each watches the other's heartbeat
     roles = [ "mechanic" ];
     # Both editor slots follow her too, so she has a tab beside the Manager's
-    editorNext = { stable = [ "manager" "mechanic" ]; dev = [ "manager" "mechanic" ]; };
+    editorNext = {
+      stable = [
+        "manager"
+        "mechanic"
+      ];
+      dev = [
+        "manager"
+        "mechanic"
+      ];
+    };
     # /dev/dri in the containers: Neomacs draws on the GPU instead of in software (no shaders, slow)
     gpu = true;
+    # /dev/kvm in the containers: the virtual machines that test the rescue stick run at full speed
+    kvm = true;
     # The proxy's TLS port on the LAN: a phone downloads its APK and pairs there (the gateway checks
     # a device key or pairing code on every request; the rest answers 403 without a proxy password)
     ports = [
-      { host = 8443; container = 8443; scope = "lan"; }
+      {
+        host = 8443;
+        container = 8443;
+        scope = "lan";
+      }
     ];
     # The phone reaches this laptop's Neomoon over iroh (no shared network needed), with an app
     # of its own beside the desktop's: Neomoon builds and signs the APK itself (unit neomoon-apk)

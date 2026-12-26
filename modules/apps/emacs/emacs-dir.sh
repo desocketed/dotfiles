@@ -8,16 +8,11 @@ lisp='(with-current-buffer (window-buffer (frame-selected-window))
             (if (file-remote-p dir) ""
               (expand-file-name (or (locate-dominating-file dir ".git") dir))))))'
 
-# ask <client> [args]: the answer of one server, a quoted Lisp string
-ask() {
-	command -v "$1" >/dev/null || return 1
-	out=$(timeout 0.3 "$@" -e "$lisp" 2>/dev/null) || return 1
-	out=${out#\"}
-	out=${out%\"}
-	dir=${out#* }
-	[ -z "$want" ] || [ "${out%% *}" = "$want" ] || return 1
-	[ -n "$dir" ] && [ -d "$dir" ] || return 1
-	printf '%s\n' "$dir"
-}
-
-ask emacsclient || ask neomacsclient -s neomacs
+# -a false: an ALTERNATE_EDITOR in the environment must not start an editor when there is no server
+out=$(timeout 0.3 neomacsclient -s neomacs -a false -e "$lisp" 2>/dev/null) || exit 1
+out=${out#\"}
+out=${out%\"}
+dir=${out#* }
+[ -z "$want" ] || [ "${out%% *}" = "$want" ] || exit 1
+[ -n "$dir" ] && [ -d "$dir" ] || exit 1
+printf '%s\n' "$dir"

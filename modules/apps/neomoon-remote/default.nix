@@ -11,8 +11,6 @@ let
   # Neomacs, the build the desktop runs (modules.emacs.neomacs.package): the
   # new client's wisps need it.
   emacs = lib.getExe config.modules.emacs.neomacs.package;
-  # `neomoon-remote --plain` runs this instead, when Neomacs is not at hand.
-  plain = lib.getExe pkgs.emacs-pgtk;
 
   # The tunnel: Emacs runs Neomoon's own iroh client (the one the APK ships)
   # and keeps it up (nm-boot.el); it mirrors the gateway host's node on a
@@ -33,10 +31,6 @@ let
     mkdir -p "$dir"
     touch "$dir/init.el"
     emacs=${emacs}
-    if [ "''${1:-}" = --plain ]; then
-      emacs=${plain}
-      shift
-    fi
     ${
       if cfg.tunnel.enable then
         ''
@@ -72,7 +66,7 @@ let
 in
 {
   options.modules.neomoon-remote = {
-    enable = lib.mkEnableOption "the Neomoon remote client: GNU Emacs on the Neomoon gateway (neomoon-remote pair)";
+    enable = lib.mkEnableOption "the Neomoon remote client: Neomacs on the Neomoon gateway (neomoon-remote pair)";
     tunnel = {
       enable = lib.mkEnableOption ''
         reaching the gateway over iroh instead of pairing over a shared
@@ -88,7 +82,7 @@ in
       name = "Neomoon (remote)";
       genericName = "Text Editor";
       exec = "neomoon-remote";
-      icon = "emacs";
+      icon = "neomacs";
       categories = [
         "Development"
         "TextEditor"

@@ -6,8 +6,7 @@ binds {
   Mod+Return { spawn-sh "b=$HOME/.config/niri/bin; if [ -x $b/terminal-here ]; then exec $b/terminal-here; else exec $b/wezterm; fi"; }
   Mod+Z { spawn-sh "$HOME/.nix-profile/bin/zen-beta"; }
   Mod+Apostrophe { spawn-sh "n=$HOME/.nix-profile/bin; $n/neomacsclient -s neomacs -n -c || { $n/neomacs-doom --daemon=neomacs && $n/neomacsclient -s neomacs -n -c; }"; }
-  Mod+Shift+Apostrophe { spawn-sh "$HOME/.config/niri/bin/emacsclient -nc"; }
-  Mod+Ctrl+Apostrophe { spawn-sh "$HOME/.config/niri/bin/emacs"; }
+  Mod+Ctrl+Apostrophe { spawn-sh "$HOME/.nix-profile/bin/neomacs-doom"; }
   // DMS launcher (does nothing on hosts without DMS)
   Mod+U { spawn-sh "$HOME/.nix-profile/bin/dms ipc call spotlight toggle"; }
   Mod+Y { spawn-sh "$HOME/.nix-profile/bin/dms ipc call spotlight toggle"; }
@@ -94,6 +93,9 @@ binds {
   Mod+3 { set-column-width "66.66666666666666666%"; }
   Mod+4 { set-column-width "100%"; }
   Mod+B { center-column; }
+  // On the mouse too, with Ctrl: a bind on Mod+MouseRight or Mod+MouseMiddle alone would take
+  // the place of niri's own drags there (resize, and panning the view)
+  Mod+Ctrl+MouseMiddle { center-column; }
   Mod+V { switch-preset-window-height; }
 
   Mod+BracketLeft { set-column-width "-10%"; }
@@ -104,8 +106,9 @@ binds {
   Print { screenshot-screen; }
   Alt+Print { screenshot-window; }
   Ctrl+Print { screenshot; }
-  // The same without a Print key (Moonlander): S for shot
-  Mod+Alt+S { screenshot; }
+  // The same without a Print key (Moonlander): S for shot. Super, not Mod: only the same spelling replaces
+  // the stock Super+Alt+S (the Orca screen reader) of config.kdl, which would win otherwise
+  Super+Alt+S { screenshot; }
   Mod+Alt+Shift+S { screenshot-screen; }
   Mod+Alt+Ctrl+S { screenshot-window; }
   // Record a region: once to pick it and start, again to stop and copy the file
