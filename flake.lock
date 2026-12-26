@@ -336,11 +336,11 @@
         "rust-overlay": "rust-overlay_3"
       },
       "locked": {
-        "lastModified": 1798300638,
-        "narHash": "sha256-QAr1Pi98PgUFh+iixbkZ7VDRh6h/T+osGP0AoMUBBEI=",
+        "lastModified": 1798325322,
+        "narHash": "sha256-GEQuiiWpMaTke+wh/mKlz+/eUS62dyjH6ufFR1qNnVE=",
         "owner": "dsktd",
         "repo": "neomoon",
-        "rev": "6e1e4da80457f6e41c7633a5e74eeeb6cc79bd72",
+        "rev": "ad4015e7cc6155bee8321de65e295951d40f2d92",
         "type": "github"
       },
       "original": {
