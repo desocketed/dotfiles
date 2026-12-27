@@ -1,11 +1,11 @@
-# Installing the desktop
+# Installing bolttop
 
 The machine gets two installs of the same system, each on its own disk:
 
 |        | flake output      | disk                    | partition labels                      | when    |
 | ------ | ----------------- | ----------------------- | ------------------------------------- | ------- |
-| rescue | `#desktop-rescue` | Sabrent Rocket 4.0 1 TB | `disk-rescue-ESP`, `disk-rescue-root` | phase 1 |
-| main   | `#desktop`        | Samsung 990 PRO 4 TB    | `disk-main-ESP`, `disk-main-root`     | phase 2 |
+| rescue | `#bolttop-rescue` | Sabrent Rocket 4.0 1 TB | `disk-rescue-ESP`, `disk-rescue-root` | phase 1 |
+| main   | `#bolttop`        | Samsung 990 PRO 4 TB    | `disk-main-ESP`, `disk-main-root`     | phase 2 |
 
 The rescue install is the whole desktop plus recovery tools (`./rescue.nix`). It is worked on until
 the Samsung arrives and then stays as what the machine boots when the main disk does not. Neither
@@ -44,7 +44,7 @@ level, before its next `just system`. The checklist for the Samsung is [SAMSUNG.
   `@claude`, `@data`, `@games`, `@containers` and `@cache` alone: [Reinstalling later](#reinstalling-later-keeping-home-and-data).
   Never run `destroy,format` on a disk whose home, claude or data is wanted.
 
-Placeholders below: `<user>` the login name, `<stick>` the installer's address, `<desktop>` the
+Placeholders below: `<user>` the login name, `<stick>` the installer's address, `<bolttop>` the
 installed system's address, `<checkout>` where `hosts/local.nix` says this repository lives
 (`modules.dotfiles.dir`).
 
@@ -56,16 +56,16 @@ the laptop's `hosts/local.nix` and change it), from the `local.nix.example` besi
 - `hosts/cachix/local.nix`, optional: the Cachix cache's `name` and `publicKey`, read by both the
   system and the home setup. The token for pushing is not in it (`~/.config/nix/cachix-auth-token`).
 
-- `hosts/desktop-nixos/local.nix`, one file for both installs: `host.user`, `host.authorizedKeys`,
+- `hosts/bolttop-nixos/local.nix`, one file for both installs: `host.user`, `host.authorizedKeys`,
   `host.initialHashedPassword` (the password's hash: `n run nixpkgs#mkpasswd -- -m yescrypt`),
   optionally `host.name` and `host.rescue.name` (the names on the
-  network; defaults `desktop` and `desktop-rescue`), `host.rescue.disk` (phase 1), `host.disk`
+  network; defaults `bolttop` and `bolttop-rescue`), `host.rescue.disk` (phase 1), `host.disk`
   (phase 2), optionally `host.buildDisk` and
   `host.rescue.wireguard.{enable,address,privateKeyFile,hub.*}`.
 - `hosts/local.nix`, the home profile's: `modules.dotfiles.dir`, `modules.dotfiles.username`,
   `modules.dotfiles.timezone`, `modules.dotfiles.monitors.{main,side}` (the two monitors by make,
   model and serial, from `niri msg outputs`; until then the connector names `DP-1` and `DP-2`),
-  `desktop.threads` when `nproc` is not 32, `modules.settop-play.*`, `programs.git.settings.user.*`,
+  `bolttop.threads` when `nproc` is not 32, `modules.settop-play.*`, `programs.git.settings.user.*`,
   `modules.email.*`, and `programs.neomoon.roleSettings` (the roles' names; a Manager nobody
   attends needs `manager.session.permission_mode`).
 
@@ -80,17 +80,17 @@ of it, least of all its WireGuard key, is copied to the installed system.
 
 ## The checkout onto the installer
 
-2. On the machine that has this branch (it is not pushed). Neomoon's launcher goes along: the
+2. On a machine whose checkout has what is to be installed. Neomoon's launcher goes along: the
    desktop's home setup is built from its local `main` (step 11), which may be ahead of the
    published one:
 
-       git -C <checkout> bundle create /tmp/dotfiles.bundle feature/desktop-rescue
+       git -C <checkout> bundle create /tmp/dotfiles.bundle nixnixnix
        git -C ~/claude/.bare/neomoon.git bundle create /tmp/neomoon.bundle main
        scp /tmp/dotfiles.bundle /tmp/neomoon.bundle root@<stick>:/tmp/
 
 3. On the installer:
 
-       git clone -b feature/desktop-rescue /tmp/dotfiles.bundle /tmp/dotfiles
+       git clone -b nixnixnix /tmp/dotfiles.bundle /tmp/dotfiles
        cd /tmp/dotfiles
        git remote set-url origin https://github.com/desocketed/dotfiles
        alias n='nix --experimental-features "nix-command flakes"'
@@ -108,14 +108,14 @@ of it, least of all its WireGuard key, is copied to the installed system.
    those labels), unless this is a second run and `lsblk -o NAME,PARTLABEL,MODEL` shows them on the
    Sabrent itself.
 
-5. Write `hosts/desktop-nixos/local.nix` (above). `host.rescue.disk` is the Sabrent's by-id name
+5. Write `hosts/bolttop-nixos/local.nix` (above). `host.rescue.disk` is the Sabrent's by-id name
    with its serial: the one without `-partN`, and not the `_1` or `nvme-eui.` aliases. Any name
    without "Sabrent" in it is refused at evaluation. Check `host.gpu` in `./default.nix`.
 
 6. **Show what would be wiped, and stop.** The person at the machine reads the model and size and
    says yes before anything else runs:
 
-       d=$(n eval --raw path:.#nixosConfigurations.desktop-rescue.config.disko.devices.disk.rescue.device); echo "$d"
+       d=$(n eval --raw path:.#nixosConfigurations.bolttop-rescue.config.disko.devices.disk.rescue.device); echo "$d"
        lsblk -do NAME,SIZE,MODEL,SERIAL "$(readlink -f "$d")"
 
    It must say `Sabrent Rocket 4.0 1TB`, 931.5G. Anything else: stop.
@@ -125,7 +125,7 @@ of it, least of all its WireGuard key, is copied to the installed system.
    the first install's step: it wipes the whole disk, `@home`, `@claude` and `@data` included. On a disk
    that already carries this layout use [the reinstall](#reinstalling-later-keeping-home-and-data).
 
-       n run path:.#nixosConfigurations.desktop-rescue.config.system.build.destroyFormatMount
+       n run path:.#nixosConfigurations.bolttop-rescue.config.system.build.destroyFormatMount
 
    Check: `findmnt -R /mnt` shows the eleven subvolumes with `compress=zstd,noatime` (`@claude` at
    `/mnt/home/<user>/claude`, `@build` at its `.build`) and `/mnt/boot`;
@@ -137,13 +137,13 @@ of it, least of all its WireGuard key, is copied to the installed system.
 8. The hardware file, filesystems left to `./disk.nix` (it serves both installs; commit it later):
 
        nixos-generate-config --root /mnt --no-filesystems --show-hardware-config \
-           > hosts/desktop-nixos/hardware.nix
+           > hosts/bolttop-nixos/hardware.nix
 
 9. Install. `path:` matters: it includes the gitignored `local.nix`. The logs of the install stay
    on the new disk, in `/var/log/install` (the installer's memory is gone with the reboot):
 
        mkdir -p -m 700 /mnt/var/log/install
-       nixos-install --flake path:/tmp/dotfiles#desktop-rescue --no-root-passwd 2>&1 |
+       nixos-install --flake path:/tmp/dotfiles#bolttop-rescue --no-root-passwd 2>&1 |
            tee /mnt/var/log/install/nixos-install.log
 
    A pipe hides the exit status: read the last lines before going on. Step 11's script adds its own
@@ -155,7 +155,7 @@ of it, least of all its WireGuard key, is copied to the installed system.
 11. Write `hosts/local.nix` (above), put the user's home setup into the new system, and reboot
     without the stick:
 
-        sh hosts/desktop-nixos/install-home.sh desktop-rescue /tmp/neomoon.bundle
+        sh hosts/bolttop-nixos/install-home.sh bolttop-rescue /tmp/neomoon.bundle
         reboot
 
     The system that `nixos-install` made does not contain the home setup; `./install-home.sh` adds
@@ -167,7 +167,7 @@ of it, least of all its WireGuard key, is copied to the installed system.
 
     With a starter kit for the Manager (a directory with `claude/`, copied into `~/claude`, and
     `memory/`, copied into its memory), put it on the installer and name it:
-    `STARTER_KIT=/tmp/desktop-kit sh hosts/desktop-nixos/install-home.sh …`. No existing file is
+    `STARTER_KIT=/tmp/bolttop-kit sh hosts/bolttop-nixos/install-home.sh …`. No existing file is
     overwritten. The Manager reads its identity at each start, so the kit belongs in before the
     first one. Its memory on the host is under `~/.local/share/claude/claude/` (the Mechanic's
     under `~/.local/share/claude/mechanic/claude/`), not `~/.claude`: inside their containers
@@ -191,7 +191,7 @@ With step 11's script run, this is all there is to do by hand:
    the chosen repositories.
 4. **Proxy password.** In the same shell, `claude-services proxy-password`.
 5. **Pairing.** `neom device add`, and pair the phone with this machine's own app
-   (`net.dsktd.neomoon.desktop`; the laptop's app stays as it is).
+   (`net.dsktd.neomoon`; the laptop's app stays as it is).
 
 What else still needs a human, none of it before these work:
 
@@ -202,7 +202,7 @@ What else still needs a human, none of it before these work:
 - the firmware's boot entry (step 12): its name only, so that two installs can be told apart;
 - optional: the WireGuard hub (step 17), the recovered data (step 18), Secure Boot.
 
-Work over SSH (`ssh <user>@<desktop>`; its host key is new) or at the machine.
+Work over SSH (`ssh <user>@<bolttop>`; its host key is new) or at the machine.
 
 12. Name the firmware's boot entry: both installs would be "Linux Boot Manager" there. Find it,
     make one with a name, delete the old one (`XXXX` its number):
@@ -220,7 +220,7 @@ Work over SSH (`ssh <user>@<desktop>`; its host key is new) or at the machine.
 
         findmnt -no SOURCE ~/claude ~/claude/.build      # ...[/@claude] and ...[/@build]
         stat -c '%U %n' ~/claude ~/claude/.build         # <user>, both
-        cat <checkout>/.selected-profile                 # desktop-rescue
+        cat <checkout>/.selected-profile                 # bolttop-rescue
         git -C ~/claude/.bare/neomoon.git log -1 main    # the launcher `just home` builds
         systemctl --user --failed
 
@@ -230,7 +230,7 @@ Work over SSH (`ssh <user>@<desktop>`; its host key is new) or at the machine.
         just system     # "nothing to switch": the install is that system
         just home
 
-    **On this disk the profile is `desktop-rescue`, never `desktop`**: `just system` switches to
+    **On this disk the profile is `bolttop-rescue`, never `bolttop`**: `just system` switches to
     the system of that name. The bar per monitor, the clock and the never-lock settings are patched
     into DMS's `settings.json`, which does not exist at the install: change any setting in DMS so
     that it writes the file, then `just home`.
@@ -289,7 +289,7 @@ Work over SSH (`ssh <user>@<desktop>`; its host key is new) or at the machine.
 
 # Phase 2: the main install, on the Samsung
 
-The Sabrent is not touched: `#desktop` declares the Samsung only. Run it from the rescue system
+The Sabrent is not touched: `#bolttop` declares the Samsung only. Run it from the rescue system
 itself, which has everything (the stick works too, as in phase 1).
 
 19. Fit the Samsung, boot the rescue system (the firmware entry of step 12). Then, in `<checkout>`:
@@ -299,13 +299,13 @@ itself, which has everything (the stick works too, as in phase 1).
         ls /dev/disk/by-partlabel/     # disk-rescue-* only: no disk-main-* may exist yet
         findmnt -no SOURCE /           # .../disk-rescue-root, or its device: this system's own disk
 
-20. Set `host.disk` in `hosts/desktop-nixos/local.nix` to the Samsung's by-id name with its serial.
+20. Set `host.disk` in `hosts/bolttop-nixos/local.nix` to the Samsung's by-id name with its serial.
     Only a `nvme-Samsung_SSD_990_PRO_…4TB_…` name evaluates.
 
 21. **Show what would be wiped, and stop**, as in step 6. The user reads it and says yes:
 
         alias n='nix --experimental-features "nix-command flakes"'
-        d=$(n eval --raw path:.#nixosConfigurations.desktop.config.disko.devices.disk.main.device); echo "$d"
+        d=$(n eval --raw path:.#nixosConfigurations.bolttop.config.disko.devices.disk.main.device); echo "$d"
         lsblk -do NAME,SIZE,MODEL,SERIAL "$(readlink -f "$d")"
         lsblk -o NAME,MOUNTPOINTS "$(readlink -f "$d")"
 
@@ -314,7 +314,7 @@ itself, which has everything (the stick works too, as in phase 1).
 22. Partition, format, mount, install:
 
         sudo nix --experimental-features "nix-command flakes" run \
-            path:.#nixosConfigurations.desktop.config.system.build.destroyFormatMount
+            path:.#nixosConfigurations.bolttop.config.system.build.destroyFormatMount
         lsblk -o NAME,SIZE,PARTLABEL,MODEL      # disk-main-* on the Samsung, disk-rescue-* as before
         findmnt -R /mnt
         sudo install -d -m 700 /mnt/persist/passwords
@@ -322,7 +322,7 @@ itself, which has everything (the stick works too, as in phase 1).
             sudo install -m 600 /dev/stdin /mnt/persist/passwords/<user>
         sudo test -s /mnt/persist/passwords/<user> && echo ok      # without it no sudo after the reboot
         sudo mkdir -p -m 700 /mnt/var/log/install
-        sudo nixos-install --flake "path:$PWD#desktop" --no-root-passwd 2>&1 |
+        sudo nixos-install --flake "path:$PWD#bolttop" --no-root-passwd 2>&1 |
             sudo tee /mnt/var/log/install/nixos-install.log
 
     Then the state the first boot's empty root must find in `/persist`:
@@ -367,26 +367,26 @@ stop neomoon-host`, then `podman ps` shows none), close the programs that matter
     `sudo umount /mnt/data`). The Sabrent keeps its `/data` either way.
 
     Then, last, put the home setup into the Samsung's store. The moved home's links name store
-    paths of the Sabrent; `./install-home.sh` builds the profile here, links it anew, selects `desktop` in
+    paths of the Sabrent; `./install-home.sh` builds the profile here, links it anew, selects `bolttop` in
     the moved checkout and leaves the Sabrent's home as it is. In `<checkout>`:
 
         sudo umount -R /mnt
         sudo nix --experimental-features "nix-command flakes" run \
-            path:.#nixosConfigurations.desktop.config.system.build.mount
-        sudo sh hosts/desktop-nixos/install-home.sh desktop ~/claude/.bare/neomoon.git
+            path:.#nixosConfigurations.bolttop.config.system.build.mount
+        sudo sh hosts/bolttop-nixos/install-home.sh bolttop ~/claude/.bare/neomoon.git
 
 24. Reboot. Phase 2's install put its own "Linux Boot Manager" first; pick it, then name it as in
     step 12 with `disk-main-ESP` and `-L "NixOS (Samsung)"`, and check the order: `sudo efibootmgr`
     shows both names, `BootOrder` starts with the Samsung's (`sudo efibootmgr -o XXXX,YYYY`).
 
 25. On the main system, check: `findmnt -no SOURCE /` names `disk-main-root`, and
-    `<checkout>/.selected-profile` says `desktop` (step 23; `just system` goes by it). The
+    `<checkout>/.selected-profile` says `bolttop` (step 23; `just system` goes by it). The
     machine's name is now `host.name`'s, and its SSH host key is another one than the rescue
     system's. Once this system works and `/data` holds what it should, the landing disk of step 18
     is free.
 
-26. Commit the new `hosts/desktop-nixos/hardware.nix`. The rescue system keeps its own checkout
-    with `desktop-rescue` selected: boot it now and then, `git pull`, `just system`, `just home`, so
+26. Commit the new `hosts/bolttop-nixos/hardware.nix`. The rescue system keeps its own checkout
+    with `bolttop-rescue` selected: boot it now and then, `git pull`, `just system`, `just home`, so
     that it is current on the day it is needed.
 
 # Reinstalling later, keeping home and data
@@ -399,8 +399,8 @@ Run it from another system, never the one being reinstalled: the rescue system f
 system or the installer stick for `rescue`. In `<checkout>` (on the stick: the clone of steps 2
 and 3, with `local.nix`). It installs what that checkout says, so `git pull` there first:
 
-    sudo sh hosts/desktop-nixos/reinstall-keep-data.sh main        # or: rescue
-    sudo nixos-install --flake "path:$PWD#desktop" --no-root-passwd   # or: #desktop-rescue
+    sudo sh hosts/bolttop-nixos/reinstall-keep-data.sh main        # or: rescue
+    sudo nixos-install --flake "path:$PWD#bolttop" --no-root-passwd   # or: #bolttop-rescue
 
 The script
 
@@ -474,7 +474,7 @@ an unsigned rescue system no longer boots. Give both the same keys: after step 2
 `/var/lib/sbctl` to the rescue system, switch that one too, and only then go on to step 30.
 
 27. `sudo sbctl create-keys`
-28. Set `host.secureBoot = true;` in `hosts/desktop-nixos/default.nix`, then `just system`.
+28. Set `host.secureBoot = true;` in `hosts/bolttop-nixos/default.nix`, then `just system`.
 29. `sudo sbctl verify`
 30. Reboot into the firmware and put Secure Boot in setup mode by deleting only the Platform Key
     (PK). Not "clear all Secure Boot keys": that also drops the revocation list (dbx).

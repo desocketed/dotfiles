@@ -3,7 +3,7 @@
 # it once, so the first boot is the configured desktop. After that `just home` is the only way the
 # setup changes: the system does not contain it. Run as root:
 #
-#   sh install-home.sh desktop-rescue|desktop NEOMOON [ROOT]
+#   sh install-home.sh bolttop-rescue|bolttop NEOMOON [ROOT]
 #
 #   NEOMOON   Neomoon's `main`, as a bundle or a repository: `just home` builds the launcher from
 #             ~/claude/.bare/neomoon.git, which may be ahead of the published one
@@ -31,7 +31,7 @@ die() { echo "install-home: $*" >&2; exit 1; }
 
 [ $# -ge 2 ] && [ $# -le 3 ] || usage
 profile=$1
-case $profile in desktop | desktop-rescue) ;; *) usage ;; esac
+case $profile in bolttop | bolttop-rescue) ;; *) usage ;; esac
 source=$(realpath -e "$2") || die "no such bundle or repository: $2"
 root=$(realpath -e "${3:-/mnt}")
 repo=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)

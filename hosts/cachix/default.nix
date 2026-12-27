@@ -1,4 +1,4 @@
-# The NixOS side of the Cachix cache (hosts/desktop-nixos through ../nixos-common.nix, and
+# The NixOS side of the Cachix cache (hosts/bolttop-nixos through ../nixos-common.nix, and
 # hosts/rivettop-nixos). The same cache the home setup names, both from ./local.nix. Set here, the
 # whole machine reads from it, so the first `just home` of a new install does too: the home setup can
 # only add it for the builds after its own

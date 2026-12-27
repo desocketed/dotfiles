@@ -15,8 +15,8 @@
   # };
 
   # Desktop only: the CPU's thread count (`nproc`) when it is not 32; Neomoon's container CPU pin
-  # is derived from it (hosts/desktop.nix). null pins nothing
-  # desktop.threads = 32;
+  # is derived from it (hosts/bolttop.nix). null pins nothing
+  # bolttop.threads = 32;
 
   # Desktop only: where `settop play <url>` sends videos (key: ~/.ssh/settop-play).
   # modules.settop-play = {

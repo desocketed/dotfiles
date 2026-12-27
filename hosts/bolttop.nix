@@ -1,4 +1,4 @@
-# The desktop's home-manager profile; its NixOS side is ./desktop-nixos
+# The desktop's home-manager profile; its NixOS side is ./bolttop-nixos
 {
   config,
   lib,
@@ -18,7 +18,7 @@ let
 
   # The Manager's container gets the last four cores and their SMT siblings. `threads` is what
   # `nproc` says on the machine: 32 gives "12-15,28-31". null pins nothing
-  threads = config.desktop.threads;
+  threads = config.bolttop.threads;
   pin =
     if threads == null then
       null
@@ -40,7 +40,7 @@ let
   };
 in
 {
-  options.desktop.threads = lib.mkOption {
+  options.bolttop.threads = lib.mkOption {
     type = lib.types.nullOr (
       lib.types.addCheck lib.types.ints.positive (n: n >= 16 && lib.mod n 2 == 0)
     );
@@ -50,7 +50,7 @@ in
 
   config = {
     modules = {
-      # NixOS (hosts/desktop-nixos): no nixGL
+      # NixOS (hosts/bolttop-nixos): no nixGL
       dotfiles.nixos = true;
       niri = {
         enable = true;
@@ -198,14 +198,14 @@ in
         iroh = {
           enable = true;
           # The node's direct path on the LAN, relayed by the launcher (the hand-written relay it
-          # replaces took host 47614 too; hosts/desktop-nixos opens it in the firewall)
+          # replaces took host 47614 too; hosts/bolttop-nixos opens it in the firewall)
           port = 47614;
         };
         apk.enable = true;
       };
       hosts = import ./neomoon-hosts.nix {
         inherit lib options;
-        self = "desktop";
+        self = "bolttop";
       };
       # The user's choices, one line each:
       # reportRepo = "dsktd/homun-inbox";  # where `neom-report` files bugs (the laptop's inbox)

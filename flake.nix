@@ -45,7 +45,7 @@
       flake = false;
     };
     # The launcher every host runs: `just update neomoon` moves it to the newest published commit; the
-    # desktop and rivettop run the local repository's main instead (the justfile overrides this input)
+    # bolttop and rivettop run the local repository's main instead (the justfile overrides this input)
     neomoon = {
       url = "github:dsktd/neomoon";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -112,6 +112,19 @@
             hostFile
           ];
         };
+
+      mkBolttop =
+        install:
+        nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit (inputs) self; };
+          modules = [
+            inputs.disko.nixosModules.disko
+            inputs.impermanence.nixosModules.impermanence
+            inputs.lanzaboote.nixosModules.lanzaboote
+            ./hosts/bolttop-nixos
+            { host = { inherit install; }; }
+          ];
+        };
     in
     {
       # Our own packages, each to build alone (`just build novamix`)
@@ -165,35 +178,18 @@
         ];
       };
 
-      # The desktop twice, each on its own disk (hosts/desktop-nixos): the main system, and the same
-      # one with the recovery tools on the machine's second disk
-      nixosConfigurations.desktop = nixpkgs.lib.nixosSystem {
-        specialArgs = { inherit (inputs) self; };
-        modules = [
-          inputs.disko.nixosModules.disko
-          inputs.impermanence.nixosModules.impermanence
-          inputs.lanzaboote.nixosModules.lanzaboote
-          ./hosts/desktop-nixos
-        ];
-      };
-      nixosConfigurations.desktop-rescue = nixpkgs.lib.nixosSystem {
-        specialArgs = { inherit (inputs) self; };
-        modules = [
-          inputs.disko.nixosModules.disko
-          inputs.impermanence.nixosModules.impermanence
-          inputs.lanzaboote.nixosModules.lanzaboote
-          ./hosts/desktop-nixos
-          { host.install = "rescue"; }
-        ];
-      };
+      # One host, two bootable systems, each on its own disk (hosts/bolttop-nixos): the main one, and
+      # the same one with the recovery tools on the machine's second disk
+      nixosConfigurations.bolttop = mkBolttop "main";
+      nixosConfigurations.bolttop-rescue = mkBolttop "rescue";
 
       homeConfigurations = {
         "rivettop" = mkHost ./hosts/rivettop.nix;
         "work" = mkHost ./hosts/work.nix;
-        "desktop" = mkHost ./hosts/desktop.nix;
+        "bolttop" = mkHost ./hosts/bolttop.nix;
         # The same profile under the rescue install's name: `just system` and `just home` go by one
         # name (.selected-profile), and on that disk it must never be the main system's
-        "desktop-rescue" = mkHost ./hosts/desktop.nix;
+        "bolttop-rescue" = mkHost ./hosts/bolttop.nix;
       };
     };
 }

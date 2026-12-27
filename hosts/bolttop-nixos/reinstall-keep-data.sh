@@ -5,7 +5,7 @@
 # --build those as well. The FIRST install on a disk is disko's destroy,format (INSTALL.md), never
 # this.
 #
-#   sudo sh hosts/desktop-nixos/reinstall-keep-data.sh rescue|main [--nix] [--log] [--build] [--delete]
+#   sudo sh hosts/bolttop-nixos/reinstall-keep-data.sh rescue|main [--nix] [--log] [--build] [--delete]
 #
 #   --nix      a clean store too: @nix is renewed, and the boot entries of the old one are removed
 #   --log      @log is renewed
@@ -22,8 +22,8 @@ usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
 install=${1:-}; [ $# -gt 0 ] && shift
 case $install in
-  rescue) output=desktop-rescue ;;
-  main) output=desktop ;;
+  rescue) output=bolttop-rescue ;;
+  main) output=bolttop ;;
   *) usage ;;
 esac
 renew="@root"; delete=0; nix=0; build=0
@@ -139,5 +139,5 @@ findmnt -R /mnt
 echo
 echo "Mounted. Now:"
 echo "  nixos-install --flake path:$repo#$output --no-root-passwd"
-[ $nix = 0 ] || echo "and, the store being empty, the home setup: hosts/desktop-nixos/install-home.sh (INSTALL.md)"
+[ $nix = 0 ] || echo "and, the store being empty, the home setup: hosts/bolttop-nixos/install-home.sh (INSTALL.md)"
 [ $delete = 1 ] || echo "The old system is in the pool's top level as *.old-$stamp (INSTALL.md says how to read and delete it)."

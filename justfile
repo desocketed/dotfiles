@@ -1,4 +1,4 @@
-# Everything for this repository. The profile (rivettop, desktop, desktop-rescue, work) is kept in
+# Everything for this repository. The profile (rivettop, bolttop, bolttop-rescue, work) is kept in
 # .selected-profile: set it once per machine with `just profile <name>`.
 
 dir := justfile_directory()
@@ -20,7 +20,7 @@ home: _selected
     set -eu
     neomoon=
     case '{{profile}}' in
-        desktop | desktop-rescue | rivettop) neomoon=$('{{just_executable()}}' --justfile '{{justfile()}}' _neomoon) ;;
+        bolttop | bolttop-rescue | rivettop) neomoon=$('{{just_executable()}}' --justfile '{{justfile()}}' _neomoon) ;;
     esac
     copy=$(mktemp -d); trap 'rm -r "$copy"' EXIT
     cp -r --reflink=auto '{{dir}}/.' "$copy"; rm -rf "$copy/.git"
@@ -48,7 +48,7 @@ system: _selected
     fi
     {{nh}} os build "path:$dir/flake" -H {{profile}} --diff never -o "$dir/system"
     new=$(readlink -f "$dir/system")
-    # A profile made for another disk (desktop on the rescue disk, or the other way round) would
+    # A profile made for another disk (bolttop on the rescue disk, or the other way round) would
     # boot into a root it cannot mount: its root device must be the one mounted at / now
     want=$(awk '$2 == "/" { print $1 }' "$new/etc/fstab")
     case $want in
@@ -133,13 +133,13 @@ check:
             ${2:+--override-input neomoon "$2"} \
             "{{flake}}#homeConfigurations.$1.activationPackage.drvPath" > /dev/null
     }
-    # As the machines with a local Neomoon build them (desktop-rescue is desktop's profile)
+    # As the machines with a local Neomoon build them (bolttop-rescue is bolttop's profile)
     if [ -n "$neomoon" ]; then
         check rivettop "$neomoon"
-        check desktop "$neomoon"
+        check bolttop "$neomoon"
     fi
     # The published pin: work, and what a fresh machine without a local clone builds
-    for name in rivettop desktop desktop-rescue work; do
+    for name in rivettop bolttop bolttop-rescue work; do
         check "$name" ""
     done
 
@@ -152,7 +152,7 @@ profile name:
     echo {{name}} > '{{dir}}/.selected-profile'
 
 _selected:
-    @[ -n '{{profile}}' ] || { echo "which machine is this? just profile rivettop (or desktop, desktop-rescue, work)" >&2; exit 1; }
+    @[ -n '{{profile}}' ] || { echo "which machine is this? just profile rivettop (or bolttop, bolttop-rescue, work)" >&2; exit 1; }
 
 # The machines Neomoon is developed on run the local repository's main, not the published pin: its
 # flake reference, or nothing (and a line saying so) where there is no local repository. Never

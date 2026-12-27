@@ -1,9 +1,9 @@
-# The desktop, the NixOS side; the user's own setup is the home-manager profile hosts/desktop.nix.
+# The desktop, the NixOS side; the user's own setup is the home-manager profile hosts/bolttop.nix.
 # Installing: ./INSTALL.md. After that `just system` switches this one, `just home` that one.
 #
 # The machine carries two installs of it, each on its own disk (host.install):
-#   nixosConfigurations.desktop          the main system, on the Samsung
-#   nixosConfigurations.desktop-rescue   the same system on the Sabrent, plus ./rescue.nix: what the
+#   nixosConfigurations.bolttop          the main system, on the Samsung
+#   nixosConfigurations.bolttop-rescue   the same system on the Sabrent, plus ./rescue.nix: what the
 #                                        machine boots when the main disk does not
 #
 # The base every NixOS host needs is ../nixos-common.nix; the games and the monitors' side are the
@@ -44,12 +44,12 @@ in
     };
     name = lib.mkOption {
       type = lib.types.str;
-      default = "desktop";
+      default = "bolttop";
       description = "The main install's host name (set in local.nix).";
     };
     rescue.name = lib.mkOption {
       type = lib.types.str;
-      default = "desktop-rescue";
+      default = "bolttop-rescue";
       description = "The rescue install's host name (set in local.nix): another one, so the two are told apart on the network.";
     };
     gpu = lib.mkOption {
@@ -77,7 +77,7 @@ in
         npm_config_cache = "$HOME/.cache/npm";
       };
 
-      host.homeProfile = if cfg.install == "rescue" then "desktop-rescue" else "desktop";
+      host.homeProfile = if cfg.install == "rescue" then "bolttop-rescue" else "bolttop";
 
       # The main install starts from an empty root at every boot (./impermanence.nix)
       host.impermanence.enable = cfg.install == "main";
@@ -88,7 +88,7 @@ in
       # Off for the install, which boots plain systemd-boot: Lanzaboote needs signing keys that do
       # not exist yet. Then, on the installed system:
       #   1. sudo sbctl create-keys
-      #   2. set this to true, then `sudo nixos-rebuild switch --flake path:.#desktop`
+      #   2. set this to true, then `sudo nixos-rebuild switch --flake path:.#bolttop`
       #   3. sudo sbctl verify   (the files under EFI/ are signed; the bare kernels need not be)
       #   4. reboot into the firmware and put Secure Boot in setup mode (clear the platform key)
       #   5. boot, then sudo sbctl enroll-keys -m   (-m keeps Microsoft's keys, which Windows-signed
@@ -164,18 +164,18 @@ in
       # boot.kernelPackages = pkgs.linuxPackages_latest;  # the newest kernel instead of the LTS one
       # nix.settings = { max-jobs = 4; cores = 8; };      # fewer compilers at once during a switch
 
-      # Neomoon (hosts/desktop.nix) pins its containers to CPUs: rootless Podman needs the cpuset
+      # Neomoon (hosts/bolttop.nix) pins its containers to CPUs: rootless Podman needs the cpuset
       # controller delegated to the user
       systemd.services."user@".serviceConfig.Delegate = "cpu cpuset io memory pids";
 
       networking.firewall = {
-        # Neomoon's proxy, plain and TLS (hosts/desktop.nix relays both to the LAN); Syncthing
+        # Neomoon's proxy, plain and TLS (hosts/bolttop.nix relays both to the LAN); Syncthing
         allowedTCPPorts = [
           8080
           8443
           22000
         ];
-        # Neomoon's iroh node (remote.iroh.port in hosts/desktop.nix); Syncthing and its discovery;
+        # Neomoon's iroh node (remote.iroh.port in hosts/bolttop.nix); Syncthing and its discovery;
         # the RTP stream announcements
         # (modules/desktop/rtp-receive; the streams' own ports are the sender's choice)
         allowedUDPPorts = [

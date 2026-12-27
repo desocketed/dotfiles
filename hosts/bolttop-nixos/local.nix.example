@@ -1,5 +1,5 @@
 # Copy to local.nix (gitignored): who may log in to this machine, its names and its disks. One file
-# serves both installs (desktop and desktop-rescue). host.user and host.authorizedKeys have no
+# serves both installs (bolttop and bolttop-rescue). host.user and host.authorizedKeys have no
 # default, and neither has the disk of the install being built, so a build without them fails.
 { ... }:
 {
@@ -16,14 +16,14 @@
   # home setup alike; set host.cachix.name and .publicKey here only to differ from it
 
   # The machine's names on the network, one per install
-  # host.name = "desktop";
-  # host.rescue.name = "desktop-rescue";
+  # host.name = "bolttop";
+  # host.rescue.name = "bolttop-rescue";
 
-  # THE DISK THAT THE RESCUE INSTALL WIPES (#desktop-rescue): the Sabrent, from
+  # THE DISK THAT THE RESCUE INSTALL WIPES (#bolttop-rescue): the Sabrent, from
   # `ls -l /dev/disk/by-id/ | grep -i sabrent` (the name without -partN and without _1 at its end)
   # host.rescue.disk = "/dev/disk/by-id/nvme-Sabrent_MODEL_SERIAL";
 
-  # THE DISK THAT THE MAIN INSTALL WIPES (#desktop): the Samsung 990 PRO 4 TB, from
+  # THE DISK THAT THE MAIN INSTALL WIPES (#bolttop): the Samsung 990 PRO 4 TB, from
   # `ls -l /dev/disk/by-id/ | grep -i samsung`
   # host.disk = "/dev/disk/by-id/nvme-Samsung_SSD_990_PRO_4TB_SERIAL";
 

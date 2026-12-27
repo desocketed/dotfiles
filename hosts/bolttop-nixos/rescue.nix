@@ -1,4 +1,4 @@
-# What only the rescue install has (host.install = "rescue", nixosConfigurations.desktop-rescue): it
+# What only the rescue install has (host.install = "rescue", nixosConfigurations.bolttop-rescue): it
 # is the whole desktop, so the machine can be worked on from it, plus the tools to look at, copy
 # and repair the other disks. Nothing here counts on the main install.
 {

@@ -1,5 +1,5 @@
 # The desk: a pair of BenQ EX271QMZ, the centre one horizontal and main, the other rotated 270 to
-# its right. Three machines drive it (rivettop, desktop, work), each with its own link and names.
+# its right. Three machines drive it (rivettop, bolttop, work), each with its own link and names.
 #
 # A plain function and not a module: it is only data for each host's own display list, and each
 # host orders that list itself (the workspaces go on the main display and the next one in it).

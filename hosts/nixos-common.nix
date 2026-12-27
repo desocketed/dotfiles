@@ -1,4 +1,4 @@
-# The base of every NixOS host (hosts/desktop-nixos, hosts/rivettop-nixos): the one user, networking,
+# The base of every NixOS host (hosts/bolttop-nixos, hosts/rivettop-nixos): the one user, networking,
 # audio, SSH, niri and its keyring, Flatpak and rootless Podman. A host adds only what is its own.
 #
 # Only who may log in lives in each host's gitignored ./local.nix (see its local.nix.example):
