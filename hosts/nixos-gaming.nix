@@ -1,7 +1,8 @@
-# Windows games on a NixOS host, without Steam for now: Proton run by umu (Battle.net first,
-# through the `battlenet` command) and the few system settings that are worth having for them.
-# As little X11 as can be: the games get no X display, and Steam, Lutris, Heroic and gamescope
-# are left out until wanted. Kernels, schedulers and the like are left alone until measured.
+# Windows games on a NixOS host: Proton run by umu (Battle.net first, through the `battlenet`
+# command) and the few system settings that are worth having for them. As little X11 as can be:
+# the games get no X display. Steam and Lutris come from the host that wants them (the desktop);
+# Heroic and gamescope are left out until wanted. Kernels, schedulers and the like are left alone
+# until measured.
 {
   config,
   lib,
