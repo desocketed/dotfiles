@@ -80,6 +80,10 @@ changes:
     {{nix}} store diff-closures "$old" "$new"
     diff -NrU0 "$old/etc/" "$new/etc/" 2>/dev/null | sed "s|$old/||g; s|$new/||g"
 
+# How each NixOS generation has done: hours running, unclean ends, failed units, kernel errors
+generations:
+    {{nix}} run '{{flake}}#generations-report'
+
 # Build one of our own packages, e.g. `just build novamix`
 build package:
     {{nix}} build --print-build-logs --out-link /tmp/dotfiles-{{package}} '{{flake}}#{{package}}'

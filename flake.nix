@@ -121,6 +121,7 @@
         in
         {
           dms-bar-autohide = pkgs.callPackage ./pkgs/dms-bar-autohide { inherit craneLib; };
+          generations-report = pkgs.callPackage ./pkgs/generations-report { };
           focus-hold = pkgs.callPackage ./pkgs/focus-hold { inherit craneLib; };
           moonlander-cheatsheet = pkgs.callPackage ./pkgs/moonlander-cheatsheet { };
           moonlander-firmware = pkgs.callPackage ./pkgs/moonlander-firmware.nix {
