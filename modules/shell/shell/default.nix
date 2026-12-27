@@ -204,6 +204,12 @@ in
       };
     };
 
+    # just 1.60 ships completions that take `just -f ~/...` over and pass the ~ on as it is. Hidden
+    # here, not in config.nu: Nushell loads the packages' completions after that
+    xdg.configFile."nushell/autoload/just.nu".text = ''
+      hide just
+    '';
+
     programs.bat.enable = true;
 
     programs.eza = {
