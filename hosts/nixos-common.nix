@@ -148,6 +148,9 @@ in
       fi
     '';
     programs.zsh.enable = true;
+    # A home with no zsh files yet (a fresh install before the home setup) would get zsh's
+    # first-time wizard at login, before the line above can start niri
+    programs.zsh.shellInit = "zsh-newuser-install() { :; }";
 
     # Flatpak, system-wide; apps come from Flathub with `flatpak install flathub <app-id>`
     services.flatpak.enable = true;
