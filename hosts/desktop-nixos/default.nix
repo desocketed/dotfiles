@@ -69,6 +69,13 @@ in
       # The user's choice (2026-12-24): the card is an AMD one
       host.gpu = "amd";
 
+      # Toolchain downloads into ~/.cache, a subvolume no snapshot holds (./disk.nix). Cargo's are
+      # not: CARGO_HOME would move its credentials, config and installed programs with them
+      environment.sessionVariables = {
+        GOMODCACHE = "$HOME/.cache/go/mod";
+        npm_config_cache = "$HOME/.cache/npm";
+      };
+
       # Compressed swap in RAM; the disk has no swap partition
       zramSwap.enable = true;
 
