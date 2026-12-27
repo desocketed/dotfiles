@@ -68,9 +68,9 @@ in
           rsync
         ];
 
-        # The user's choice: reading bcachefs (the failed disk had it). Out of the kernel's tree, so
-        # it brings a module build with every kernel; the SystemRescue stick reads it meanwhile
-        # boot.supportedFilesystems.bcachefs = true;
+        # Reading bcachefs (the failed disk had it): the reader only, no disk of this machine is
+        # formatted with it. Out of the kernel's tree, so it brings a module with every kernel
+        boot.supportedFilesystems.bcachefs = true;
       }
 
       (lib.mkIf wg.enable {
