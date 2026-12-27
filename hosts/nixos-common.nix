@@ -151,22 +151,17 @@ in
 
     # Flatpak, system-wide; apps come from Flathub with `flatpak install flathub <app-id>`
     services.flatpak.enable = true;
-    # NixOS adds no remote, so Flathub is added here once the network is up; offline it retries
-    # instead of failing the boot
+    # NixOS adds no remote, so Flathub is added here, from a copy of
+    # https://dl.flathub.org/repo/flathub.flatpakrepo: given the address, flatpak downloads it even
+    # when the remote exists, and a switch that restarts the network fails
     systemd.services.flatpak-flathub = {
       description = "Add the Flathub remote to the system Flatpak installation";
       wantedBy = [ "multi-user.target" ];
-      wants = [ "network-online.target" ];
-      after = [ "network-online.target" ];
       path = [ pkgs.flatpak ];
       script = ''
-        flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+        flatpak remote-add --system --if-not-exists flathub ${./flathub.flatpakrepo}
       '';
-      serviceConfig = {
-        Type = "oneshot";
-        Restart = "on-failure";
-        RestartSec = "30s";
-      };
+      serviceConfig.Type = "oneshot";
     };
 
     # Before memory runs out, end the hungriest program, builds first: the kernel's own handler
