@@ -59,6 +59,7 @@ in
         displays = displays;
         # The third display is the TV: Tab is its key, beside QWER and ASDF. Its place and mode are niri's
         tabDisplay = "PNP(BBY) NS-32E440A13 0x00000001";
+        tabletDisplay = center_display;
         # Read by agents that cannot see ~/.config
         validateReport = "${config.home.homeDirectory}/claude/.dropbox/niri-validate.txt";
         # Screen shares start on the focused monitor, no picker

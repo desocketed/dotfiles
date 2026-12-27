@@ -243,6 +243,12 @@ in
       example = "eDP-1";
       description = "Output of a ninth workspace, TAB: Mod+Tab goes there, Mod+Shift+Tab moves a column there. For hosts without a workspaces.kdl of their own.";
     };
+    tabletDisplay = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "eDP-1";
+      description = "Output a drawing tablet's pen moves on; null spans every output.";
+    };
     focusHold = {
       enable =
         lib.mkEnableOption "focus hold: focus stays on a window matching a rule while it is open"
@@ -431,38 +437,48 @@ in
             target = ".config/niri/bin";
           };
           "niri-outputs" = {
-            text = builtins.toString (
-              map (display: ''
-                output "${display.name}" {
-                  mode "${toString display.mode.width}x${toString display.mode.height}@${toString display.mode.rate}"
-                  scale ${toString display.scale}
-                  transform "${display.transform}"
-                  position x=${toString display.position.x} y=${toString display.position.y}
-                  ${if display.main or false then "focus-at-startup" else ""}
-                  ${
-                    if display.vrr == "on" then
-                      "variable-refresh-rate"
-                    else if display.vrr == "on-demand" then
-                      "variable-refresh-rate on-demand=true"
-                    else
-                      ""
-                  }
-                  ${
-                    if
-                      lib.elem display.transform [
-                        "90"
-                        "270"
-                        "flipped-90"
-                        "flipped-270"
-                      ]
-                    then
-                      "layout { default-column-width { proportion 1.0; }; }"
-                    else
-                      ""
+            # A later tablet block may replace input.kdl's whole, so this one repeats left-handed
+            text =
+              lib.optionalString (cfg.tabletDisplay != null) ''
+                input {
+                  tablet {
+                    left-handed
+                    map-to-output "${cfg.tabletDisplay}"
                   }
                 }
-              '') cfg.displays
-            );
+              ''
+              + builtins.toString (
+                map (display: ''
+                  output "${display.name}" {
+                    mode "${toString display.mode.width}x${toString display.mode.height}@${toString display.mode.rate}"
+                    scale ${toString display.scale}
+                    transform "${display.transform}"
+                    position x=${toString display.position.x} y=${toString display.position.y}
+                    ${if display.main or false then "focus-at-startup" else ""}
+                    ${
+                      if display.vrr == "on" then
+                        "variable-refresh-rate"
+                      else if display.vrr == "on-demand" then
+                        "variable-refresh-rate on-demand=true"
+                      else
+                        ""
+                    }
+                    ${
+                      if
+                        lib.elem display.transform [
+                          "90"
+                          "270"
+                          "flipped-90"
+                          "flipped-270"
+                        ]
+                      then
+                        "layout { default-column-width { proportion 1.0; }; }"
+                      else
+                        ""
+                    }
+                  }
+                '') cfg.displays
+              );
             target = ".config/niri/outputs.kdl";
           };
         }
