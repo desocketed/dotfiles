@@ -31,6 +31,7 @@ let
   # output inside it, at the path every tool already writes to
   claude = "${home}/claude";
   build = "${claude}/.build";
+  games = "${home}/Games";
 
   subvolume = mountpoint: {
     inherit mountpoint;
@@ -54,6 +55,9 @@ let
       # reinstall keeps or wipes it by itself (--build); and host.buildDisk moves it to another disk
       # by one line. With that set it stays in the pool, empty and unmounted
       "@build" = if cfg.buildDisk == null then subvolume build else { };
+      # Game installs and their Wine prefixes: large and changed by every patch, so a subvolume of
+      # their own, which no snapshot or send of @home includes (./backup.nix)
+      "@games" = subvolume games;
       # Backups and recovered files
       "@data" = subvolume "/data";
       "@nix" = subvolume "/nix";
@@ -170,7 +174,7 @@ in
 
     # systemd mounts by path, home, then claude, then .build, and makes a missing mount point as
     # root; a new subvolume's top directory is root's too. Home itself is the account's (made and
-    # chowned when the users are, before any of these mounts). These two are given to the user
+    # chowned when the users are, before any of these mounts). These are given to the user
     # whenever one of them is mounted, only the directory itself. Not by tmpfiles: it refuses a
     # root-owned directory inside a user's
     systemd.services.claude-owner =
@@ -178,16 +182,17 @@ in
         mounts = map (d: "${utils.escapeSystemdPath d}.mount") [
           claude
           build
+          games
         ];
       in
       {
-        description = "Give ${claude} and its .build to ${user.name}";
+        description = "Give ${claude}, its .build and ${games} to ${user.name}";
         wantedBy = mounts;
         after = mounts;
         before = [ "systemd-user-sessions.service" ];
         serviceConfig = {
           Type = "oneshot";
-          ExecStart = "${pkgs.coreutils}/bin/chown ${user.name}:${user.group} ${claude} ${build}";
+          ExecStart = "${pkgs.coreutils}/bin/chown ${user.name}:${user.group} ${claude} ${build} ${games}";
         };
       };
 

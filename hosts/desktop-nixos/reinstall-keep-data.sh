@@ -1,6 +1,6 @@
 #!/bin/sh
 # Reinstalls one of the desktop's two systems on a disk that already carries its pool, keeping
-# @home, @claude and @data (and @snapshots, @build): only @root is renewed, with --nix, --log and
+# @home, @claude, @data and @games (and @snapshots, @build): only @root is renewed, with --nix, --log and
 # --build those as well. The FIRST install on a disk is disko's destroy,format (INSTALL.md), never
 # this.
 #
@@ -97,7 +97,7 @@ done
 if [ $build = 1 ] && [ -d "$top/@build" ]; then
   echo "DELETED:    @build, the build output (and a fresh, empty one made)"
 fi
-for s in @home @claude @data @nix @log @snapshots @build; do
+for s in @home @claude @data @games @nix @log @snapshots @build; do
   case " $renew " in *" $s "*) continue ;; esac
   if [ $s = @build ] && [ $build = 1 ] && [ -d "$top/$s" ]; then continue; fi
   if [ -d "$top/$s" ]; then echo "KEPT:       $s"; else echo "CREATED:    $s (missing)"; fi
@@ -113,7 +113,7 @@ for s in $renew; do
   fi
 done
 if [ $build = 1 ] && [ -d "$top/@build" ]; then btrfs subvolume delete "$top/@build"; fi
-for s in @root @home @data @nix @log @snapshots @build; do
+for s in @root @home @data @games @nix @log @snapshots @build; do
   [ -d "$top/$s" ] || btrfs subvolume create "$top/$s"
 done
 umount "$top"

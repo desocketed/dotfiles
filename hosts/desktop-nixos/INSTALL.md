@@ -12,7 +12,7 @@ the Samsung arrives and then stays as what the machine boots when the main disk 
 install names the other's disk, so neither can format or mount it. Neither is encrypted (a decision:
 `host.encrypt` in `./disk.nix`; the rescue system must boot with nobody typing).
 
-Each disk is one btrfs pool with eight subvolumes, all in its top level:
+Each disk is one btrfs pool with nine subvolumes, all in its top level:
 
 | subvolume    | mounted at                   | holds                                                                   |
 | ------------ | ---------------------------- | ----------------------------------------------------------------------- |
@@ -21,6 +21,7 @@ Each disk is one btrfs pool with eight subvolumes, all in its top level:
 | `@claude`    | `/home/<user>/claude`        | the agents' workspace: repositories, worktrees, notes, service state    |
 | `@build`     | `/home/<user>/claude/.build` | build output; never snapshotted, sent or moved                          |
 | `@data`      | `/data`                      | backups and recovered files; the user's own directory is `/data/<user>` |
+| `@games`     | `/home/<user>/Games`         | game installs; never snapshotted or sent                                |
 | `@nix`       | `/nix`                       | the store                                                               |
 | `@log`       | `/var/log`                   | logs                                                                    |
 | `@snapshots` | `/.snapshots`                | snapshots (`./backup.nix`)                                              |
@@ -29,13 +30,15 @@ Each disk is one btrfs pool with eight subvolumes, all in its top level:
 one and its own subvolume for that: snapshotted more often than home and sent to the rescue disk as
 one unit. `@build` is mounted over its `.build` (the path every tool writes to), so those snapshots
 and sends never carry build output; it can go to another disk with `host.buildDisk` (a partition
-label, `./disk.nix`; the machine boots without that disk). Both mount points are the user's: the
-service `claude-owner` sets their owner after the mounts at every boot.
+label, `./disk.nix`; the machine boots without that disk). These two mount points and `~/Games` are
+the user's: the service `claude-owner` sets their owner after the mounts at every boot. A disk
+installed before `@games` needs it made by hand, in the pool's top level, before its next
+`just system`.
 
 - **The first install on a disk** is disko's `destroy,format` (steps 7 and 22): everything on that
   disk is lost.
 - **Every later reinstall** is `./reinstall-keep-data.sh`, which renews `@root` and leaves `@home`,
-  `@claude` and `@data` alone: [Reinstalling later](#reinstalling-later-keeping-home-and-data).
+  `@claude`, `@data` and `@games` alone: [Reinstalling later](#reinstalling-later-keeping-home-and-data).
   Never run `destroy,format` on a disk whose home, claude or data is wanted.
 
 Placeholders below: `<user>` the login name, `<stick>` the installer's address, `<desktop>` the
@@ -121,7 +124,7 @@ of it, least of all its WireGuard key, is copied to the installed system.
 
        n run path:.#nixosConfigurations.desktop-rescue.config.system.build.destroyFormatMount
 
-   Check: `findmnt -R /mnt` shows the eight subvolumes with `compress=zstd,noatime` (`@claude` at
+   Check: `findmnt -R /mnt` shows the nine subvolumes with `compress=zstd,noatime` (`@claude` at
    `/mnt/home/<user>/claude`, `@build` at its `.build`) and `/mnt/boot`;
    `lsblk -o NAME,SIZE,PARTLABEL,MODEL` shows `disk-rescue-ESP` (2G) and `disk-rescue-root` on the
    Sabrent and nothing new on any other disk.
@@ -328,7 +331,7 @@ stop neomoon-host`, then `podman ps` shows none), close the programs that matter
 
         sudo btrfs subvolume snapshot -r /home /.snapshots/home-move
         sudo btrfs subvolume snapshot -r /home/<user>/claude /.snapshots/claude-move
-        sudo umount /mnt/home/<user>/claude/.build /mnt/home/<user>/claude /mnt/home
+        sudo umount /mnt/home/<user>/Games /mnt/home/<user>/claude/.build /mnt/home/<user>/claude /mnt/home
         sudo mount --mkdir -o subvolid=5 /dev/disk/by-partlabel/disk-main-root /mnt-top
         for s in home claude; do
           sudo btrfs send /.snapshots/$s-move | sudo btrfs receive /mnt-top
@@ -337,13 +340,13 @@ stop neomoon-host`, then `podman ps` shows none), close the programs that matter
           sudo btrfs subvolume delete /mnt-top/$s-move
           sudo btrfs subvolume delete /.snapshots/$s-move
         done
-        sudo btrfs subvolume list -t /mnt-top                 # @home, @claude and @build among the eight
+        sudo btrfs subvolume list -t /mnt-top                 # @home, @claude, @build and @games among the nine
         sudo umount /mnt-top
 
     Every path here is `/mnt-top/…` or a snapshot: nothing under `/home` itself is deleted. The
     Sabrent keeps its own `/home` and `~/claude` as they were at this moment; they are the copy to
     fall back on. **`@build` is not moved**: the Samsung's stays the empty one disko made, and the
-    build output is made again.
+    build output is made again. `@games` is not moved by these lines either.
 
     `/data` goes the same way when the main system is to hold it too (before `/mnt-top` is
     unmounted: `/data` for `/home`, `data-move` for `home-move`, `@data` for `@home`, after
@@ -398,8 +401,8 @@ The script
   are removed with it), `--log` for `@log`; `--delete` deletes the old ones instead of moving them;
 - keeps `@build` as it is, or with `--build` deletes it and makes an empty one (build output is
   never moved aside);
-- makes `@data`, `@build` (or any other but `@claude`) when the pool predates it, and never touches
-  `@home`, `@claude`, `@data` or `@snapshots` otherwise;
+- makes `@data`, `@games` (or any other but `@claude`) when the pool predates it, and never touches
+  `@home`, `@claude`, `@data`, `@games` or `@snapshots` otherwise;
 - mounts everything under `/mnt` with disko's mount script, which creates and formats nothing,
   and prints the `nixos-install` line.
 
@@ -438,8 +441,8 @@ needs a D-Bus daemon).
   daily for 14 days, weekly for 8 weeks, monthly for 6 months, claude hourly for a week besides.
   Without the rescue disk the run fails and the next one catches up.
 
-`@build` is in neither: build output is never snapshotted and never sent, and a snapshot of
-`@claude` holds an empty `.build`.
+`@build` and `@games` are in neither: they are never snapshotted and never sent, and a snapshot of
+`@claude` holds an empty `.build`, one of `@home` an empty `Games`.
 
 After turning one on: `just system`, then `sudo systemctl start btrbk-btrbk btrbk-claude` and
 `sudo btrbk -c /etc/btrbk/btrbk.conf list snapshots` (`claude.conf` for the other). The first send

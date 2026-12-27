@@ -12,6 +12,10 @@
 # is a subvolume of its own, so a snapshot of @claude holds an empty .build, and it is not listed
 # below. With host.buildDisk it is not in the pool at all.
 #
+# @games (~/Games, ./disk.nix) is in no instance either: games can be downloaded again, and their size
+# and patches would fill the snapshots and the 1 TB rescue disk. What a game keeps only there
+# (settings, add-ons, local saves) has no copy; a snapshot of @home holds an empty Games.
+#
 # btrbk does both: one Perl script on systemd timers that also sends and receives. Snapper only
 # takes snapshots, and brings a D-Bus daemon to do it.
 {
@@ -103,7 +107,7 @@ in
           ];
         };
         # The agents' work changes by the minute: every 15 minutes, all of a day, then one an hour
-        # for a week, one a day for two weeks and one a week for a month. Never @build (above)
+        # for a week, one a day for two weeks and one a week for a month. Never @build or @games (above)
         claude = instance {
           onCalendar = "*:0/15";
           keepAll = "1d";
