@@ -131,12 +131,12 @@ in
     manager = false;
     roles = [ "mechanic" ];
     # Both editor slots follow her too, so she has a tab beside the Manager's
-    editorNext = {
-      stable = [
+    screen.slots = {
+      stable.roles = [
         "manager"
         "mechanic"
       ];
-      dev = [
+      dev.roles = [
         "manager"
         "mechanic"
       ];

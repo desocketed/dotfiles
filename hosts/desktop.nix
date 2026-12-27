@@ -165,12 +165,12 @@ in
       # Auto runs the ordinary and still stops at the risky (the laptop sets its own in local.nix)
       roleSettings.manager.session.permission_mode = "auto";
       # Both editor slots follow her too, so she has a tab beside the Manager's
-      editorNext = {
-        stable = [
+      screen.slots = {
+        stable.roles = [
           "manager"
           "mechanic"
         ];
-        dev = [
+        dev.roles = [
           "manager"
           "mechanic"
         ];
