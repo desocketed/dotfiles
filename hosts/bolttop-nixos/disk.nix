@@ -200,7 +200,10 @@ in
             cache
           ]
         );
+        # The home too: on an empty @home systemd makes it as root for these mount points before the
+        # account exists, and the account's createHome then finds it there and leaves it root's
         owned = [
+          home
           claude
           build
         ]
