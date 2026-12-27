@@ -163,6 +163,9 @@ in
       neomacs = true;
       # The Mechanic's own container beside the Manager's: each watches the other's heartbeat
       roles = [ "mechanic" ];
+      # A headless session cannot ask for a permission: without a mode the Manager may run nothing.
+      # Auto runs the ordinary and still stops at the risky (the laptop sets its own in local.nix)
+      roleSettings.manager.session.permission_mode = "auto";
       # Both editor slots follow her too, so she has a tab beside the Manager's
       editorNext = {
         stable = [
