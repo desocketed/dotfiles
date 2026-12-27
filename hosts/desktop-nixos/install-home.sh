@@ -11,6 +11,7 @@
 #
 # Before the long build it looks at the new system's /etc/shadow and stops unless the user has a
 # password there (host.initialHashedPassword, or `passwd`): after the reboot nobody can set one.
+# Run from a system where the user has one (the rescue system), the account takes that password.
 #
 # What it prints, and the installer's journal, stay on the new disk in /var/log/install, root's.
 #
@@ -25,7 +26,7 @@
 # already stays as it is.
 set -eu
 
-usage() { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 die() { echo "install-home: $*" >&2; exit 1; }
 
 [ $# -ge 2 ] && [ $# -le 3 ] || usage
@@ -84,13 +85,27 @@ dir=$(value modules.dotfiles.dir)
 case $dir in "$home"/*) ;; *) die "modules.dotfiles.dir is not below the user's home" ;; esac
 
 # sudo asks for it, and there is no other way to root: empty, locked or missing will not do
-hash=$(awk -F: -v user="$user" '$1 == user { print $2 }' "$root/etc/shadow")
-case $hash in
+hash_in() { awk -F: -v user="$user" '$1 == user { print $2 }' "$1" 2>/dev/null || true; }
+case $(hash_in "$root/etc/shadow") in
   '$'?*'$'?*) ;;
   *)
-    die "$user has no password in $root/etc/shadow. Set one, then run this again:
+    # Installed from a system where this user has a password (the rescue system): the account keeps
+    # it. The hash goes from file to file and is never printed.
+    running=$(hash_in /etc/shadow)
+    case $running in
+      '$'?*'$'?*) ;;
+      *)
+        die "$user has no password in $root/etc/shadow. Set one, then run this again:
     nixos-enter --root $root -c 'passwd $user'
 (host.initialHashedPassword applies only when nixos-install makes the account; host.user must be $user)"
+        ;;
+    esac
+    grep -q "^$user:" "$root/etc/shadow" || die "$root/etc/shadow has no account $user (host.user)"
+    cp -p "$root/etc/shadow" "$root/etc/shadow.install-home"
+    HASH=$running awk -F: -v OFS=: -v user="$user" '$1 == user { $2 = ENVIRON["HASH"] } { print }' \
+      "$root/etc/shadow" >"$root/etc/shadow.install-home"
+    mv "$root/etc/shadow.install-home" "$root/etc/shadow"
+    echo "install-home: $user keeps the password of the running system"
     ;;
 esac
 

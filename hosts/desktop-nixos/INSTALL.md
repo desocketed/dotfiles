@@ -14,16 +14,16 @@ install names the other's disk, so neither can format or mount it. Neither is en
 
 Each disk is one btrfs pool with eight subvolumes, all in its top level:
 
-| subvolume    | mounted at              | holds                                                    |
-| ------------ | ----------------------- | -------------------------------------------------------- |
-| `@root`      | `/`                     | the system; renewed by a reinstall                       |
-| `@home`      | `/home`                 | the user's home                                          |
-| `@claude`    | `/home/<user>/claude`   | the agents' workspace: repositories, worktrees, notes, service state |
-| `@build`     | `/home/<user>/claude/.build` | build output; never snapshotted, sent or moved      |
-| `@data`      | `/data`                 | backups and recovered files; the user's own directory is `/data/<user>` |
-| `@nix`       | `/nix`                  | the store                                                |
-| `@log`       | `/var/log`              | logs                                                     |
-| `@snapshots` | `/.snapshots`           | snapshots (`./backup.nix`)                               |
+| subvolume    | mounted at                   | holds                                                                   |
+| ------------ | ---------------------------- | ----------------------------------------------------------------------- |
+| `@root`      | `/`                          | the system; renewed by a reinstall                                      |
+| `@home`      | `/home`                      | the user's home                                                         |
+| `@claude`    | `/home/<user>/claude`        | the agents' workspace: repositories, worktrees, notes, service state    |
+| `@build`     | `/home/<user>/claude/.build` | build output; never snapshotted, sent or moved                          |
+| `@data`      | `/data`                      | backups and recovered files; the user's own directory is `/data/<user>` |
+| `@nix`       | `/nix`                       | the store                                                               |
+| `@log`       | `/var/log`                   | logs                                                                    |
+| `@snapshots` | `/.snapshots`                | snapshots (`./backup.nix`)                                              |
 
 `@home`, `@claude` and `@data` are meant to outlive a reinstall. `@claude` is the most important
 one and its own subvolume for that: snapshotted more often than home and sent to the rescue disk as
@@ -315,12 +315,13 @@ itself, which has everything (the stick works too, as in phase 1).
         sudo nixos-install --flake "path:$PWD#desktop" --no-root-passwd 2>&1 |
             sudo tee /mnt/var/log/install/nixos-install.log
 
-    The hardware file is phase 1's. The account is made anew: step 10 holds again, and the script
-    of step 23 checks it.
+    The hardware file is phase 1's. The account is made anew: without a hash in `local.nix` the
+    script of step 23 gives it the password the user has on the rescue system (`/etc/shadow` to
+    `/mnt/etc/shadow`, never printed), and stops when there is none.
 
 23. Move `/home` and `~/claude`, each as its own subvolume, with Neomoon stopped so that its
     databases are whole: stop the launcher's host service and its containers (`systemctl --user
-    stop neomoon-host`, then `podman ps` shows none), close the programs that matter. A snapshot
+stop neomoon-host`, then `podman ps` shows none), close the programs that matter. A snapshot
     stops at a subvolume: `@home`'s holds an empty `<user>/claude`, `@claude`'s an empty `.build`,
     which is what the new pool's mounts expect. `sudo btrfs subvolume list /` must show nothing
     nested below `@home` or `@claude` (move such a one by itself, the same way).
