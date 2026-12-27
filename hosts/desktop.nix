@@ -2,6 +2,7 @@
 {
   config,
   lib,
+  options,
   pkgs,
   zen-browser,
   ...
@@ -203,6 +204,10 @@ in
           appId = "net.dsktd.neomoon.desktop";
           appName = "Neomoon Desktop";
         };
+      };
+      hosts = import ./neomoon-hosts.nix {
+        inherit lib options;
+        self = "desktop";
       };
       # The user's choices, one line each:
       # reportRepo = "dsktd/homun-inbox";  # where `neom-report` files bugs (the laptop's inbox)

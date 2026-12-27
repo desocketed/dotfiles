@@ -9,6 +9,7 @@
 {
   config,
   lib,
+  options,
   pkgs,
   zen-browser,
   ...
@@ -114,6 +115,10 @@ in
 
   services.podman.enable = true; # Missing dependency of neomoon
   programs.neomoon = {
+    hosts = import ./neomoon-hosts.nix {
+      inherit lib options;
+      self = "laptop";
+    };
     enable = true;
     # Built from the local repository's main by `just home`, like the desktop: the host service
     # runs from the store and follows no published pin (a local commit is not on GitHub; fromStore

@@ -39,6 +39,19 @@ system: _selected
     trap 'rm -rf "$dir"' EXIT
     {{nh}} os build '{{flake}}' -H {{profile}} --diff never -o "$dir/system"
     new=$(readlink -f "$dir/system")
+    # A profile made for another disk (desktop on the rescue disk, or the other way round) would
+    # boot into a root it cannot mount: its root device must be the one mounted at / now
+    want=$(awk '$2 == "/" { print $1 }' "$new/etc/fstab")
+    case $want in
+        /dev/*)
+            have=$(findmnt -no SOURCE / | sed 's/\[.*//')
+            if [ "$(readlink -f "$want")" != "$(readlink -f "$have")" ]; then
+                echo "{{profile}} expects its root on $want, but / is on $have: this profile is for another disk." >&2
+                echo "Pick this machine's profile with \`just profile <name>\`; nothing was switched." >&2
+                exit 1
+            fi
+            ;;
+    esac
     if [ "$new" = "$(readlink -f /run/current-system)" ] && [ "$new" = "$(readlink -f /nix/var/nix/profiles/system)" ]; then
         echo "nothing to switch: this system is already running and is the one that boots"
         exit 0
