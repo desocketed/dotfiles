@@ -133,6 +133,10 @@ in
     # sealed to this machine's TPM, as the user, in the graphical session (INSTALL.md, first boot)
     services.gnome.gnome-keyring.enable = false;
     services.oo7.enable = true;
+    # oo7 asks gcr's prompter (org.gnome.keyring.SystemPrompter) for a password whenever a
+    # collection is locked; the NixOS oo7 module brings none, and without it the prompt never ends
+    # and the asking app hangs (Discord at its splash, 2026-12-27)
+    services.dbus.packages = [ pkgs.gcr_3 ];
     # programs.niri routes the secret portal to gnome-keyring, which is no longer there
     xdg.portal.config.niri."org.freedesktop.impl.portal.Secret" = lib.mkForce "oo7-portal";
     # No display manager: getty autologins on tty1 and the login shell starts niri. It asks the
