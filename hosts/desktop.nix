@@ -144,6 +144,7 @@ in
       pkgs.firefox
       # Mod+Z in niri (binds.kdl)
       zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.beta
+      pkgs.bazaar # the app store for Flatpak, which ./nixos-common.nix sets up with Flathub
       pkgs.adwaita-icon-theme
       pkgs.pwvucontrol
       pkgs.python3Minimal # Missing dependency of neomoon
