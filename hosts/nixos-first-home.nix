@@ -31,6 +31,7 @@ let
     export PATH=${
       lib.makeBinPath [
         pkgs.coreutils
+        pkgs.git
         pkgs.just
         config.nix.package
       ]
@@ -48,6 +49,19 @@ let
       ${config.networking.networkmanager.package}/bin/nm-online -q -t 60 ||
         echo "No network yet; trying anyway."
     ''}
+    # What the setup links into (the niri binds, the Doom config) has to be there: where the checkout
+    # does not exist yet, these sources are put there
+    # Evaluated with the Neomoon `just home` takes: the published pin may not know the profile's options
+    neomoon=$(just --justfile "$copy/justfile" _neomoon)
+    dir=$(nix eval --raw --no-write-lock-file ''${neomoon:+--override-input neomoon "$neomoon"} \
+      "path:$copy#homeConfigurations.${profile}.config.modules.dotfiles.dir")
+    if [ ! -e "$dir" ]; then
+      mkdir -p "$(dirname "$dir")"
+      rm -rf "$dir.partial"
+      cp -r "$copy" "$dir.partial"
+      mv "$dir.partial" "$dir"
+    fi
+
     just --justfile "$copy/justfile" home
     ${hasHome}
   '';
