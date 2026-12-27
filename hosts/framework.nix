@@ -126,7 +126,9 @@ in
     fromStore = true;
     reportRepo = "dsktd/homun-inbox";
     neomacs = true;
-    # The Mechanic's own container beside the Manager's: each watches the other's heartbeat
+    # The Mechanic runs this laptop alone (the user, 2026-12-27): the Manager's container keeps its
+    # services without its session, which goes on where it ended once this line is gone
+    manager = false;
     roles = [ "mechanic" ];
     # Both editor slots follow her too, so she has a tab beside the Manager's
     editorNext = {
