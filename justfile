@@ -37,7 +37,16 @@ system: _selected
     set -eu
     dir=$(mktemp -d)
     trap 'rm -rf "$dir"' EXIT
-    {{nh}} os build '{{flake}}' -H {{profile}} --diff never -o "$dir/system"
+    # A path: flake has no commit: the copy that is built carries it (hosts/nixos-generations.nix).
+    # Without .git (the checkout of a first login) the system says "unknown"
+    cp -r --reflink=auto '{{dir}}/.' "$dir/flake"
+    rm -rf "$dir/flake/.git" "$dir/flake/.revision"
+    if [ -e '{{dir}}/.git' ]; then
+        revision=$({{with_git}} git -C '{{dir}}' rev-parse HEAD)
+        changes=$({{with_git}} git -C '{{dir}}' status --porcelain)
+        echo "$revision${changes:+-dirty}" > "$dir/flake/.revision"
+    fi
+    {{nh}} os build "path:$dir/flake" -H {{profile}} --diff never -o "$dir/system"
     new=$(readlink -f "$dir/system")
     # A profile made for another disk (desktop on the rescue disk, or the other way round) would
     # boot into a root it cannot mount: its root device must be the one mounted at / now
@@ -56,7 +65,7 @@ system: _selected
         echo "nothing to switch: this system is already running and is the one that boots"
         exit 0
     fi
-    {{nh}} os switch '{{flake}}' -H {{profile}} --ask
+    {{nh}} os switch "path:$dir/flake" -H {{profile}} --ask
 
 # What exactly the last system switch changed: packages, then every file under /etc line by line
 changes:

@@ -17,6 +17,7 @@ in
   imports = [
     ./cachix
     ./nixos-first-home.nix
+    ./nixos-generations.nix
   ];
 
   options.host = {

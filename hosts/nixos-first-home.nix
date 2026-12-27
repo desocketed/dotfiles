@@ -12,11 +12,17 @@
 let
   profile = config.host.homeProfile;
 
-  # Without .git, which `just home` drops too: a commit or a fetch alone then makes no new system
+  # Without .git, which `just home` drops too: a fetch alone then makes no new system. Without
+  # .revision (./nixos-generations.nix): the checkout made from this must not keep it
   source = builtins.path {
     path = self.outPath;
     name = "dotfiles";
-    filter = path: _type: baseNameOf path != ".git";
+    filter =
+      path: _type:
+      !builtins.elem (baseNameOf path) [
+        ".git"
+        ".revision"
+      ];
   };
 
   # home-manager's profile, in either of the two places it uses
