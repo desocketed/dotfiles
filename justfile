@@ -80,6 +80,34 @@ build package:
 update *inputs:
     {{with_git}} {{nix}} flake update --refresh --flake '{{flake}}' {{inputs}}
 
+# Take in what others pushed, put the local commits on top and push them. Never forced; a conflict undoes it all
+sync:
+    #!/bin/sh
+    set -eu
+    cd '{{dir}}'
+    branch=$(git symbolic-ref -q --short HEAD) || { echo "no branch is checked out (a rebase under way?): see git status" >&2; exit 1; }
+    remote=$(git config "branch.$branch.remote")
+    ref=$(git config "branch.$branch.merge")
+    # Looked at before the remote branch here moves: a rewritten one would bring its old commits back
+    git fetch -q --refmap= "$remote" "$ref"
+    if ! git merge-base --is-ancestor '@{upstream}' FETCH_HEAD; then
+        echo "$remote's $branch was rewritten (a forced push): nothing changed here, sort it out by hand" >&2
+        exit 1
+    fi
+    git fetch -q "$remote"
+    if ! git rebase -q --autostash '@{upstream}'; then
+        files=$(git diff --name-only --diff-filter=U)
+        git rebase --abort 2>/dev/null || true
+        printf 'the local commits do not fit on top of %s: undone, nothing pushed\n%s\n' "$remote" "$files" >&2
+        exit 1
+    fi
+    if [ "$(git rev-parse HEAD)" = "$(git rev-parse '@{upstream}')" ]; then
+        echo "up to date, nothing to push"
+        exit 0
+    fi
+    git log --oneline '@{upstream}..'
+    git push "$remote" "HEAD:$ref"
+
 # Evaluate every machine's setup without building, with the local Neomoon and the published one; a
 # warning fails it
 check:
