@@ -26,5 +26,8 @@ lib.mapAttrs (
   // lib.optionalAttrs (known ? sessions) { sessions = true; }
   # The user writes to the roles of one from the other
   // lib.optionalAttrs (known ? words) { words = true; }
+  # The phone is paired with the desktop and reaches the laptop's roles through it. What can pose as
+  # the phone on the desktop can write to them too; the user accepted that (2026-12-27)
+  // lib.optionalAttrs (known ? devices && self == "laptop") { devices = true; }
   // lib.optionalAttrs (known ? packages) { packages = true; }
 ) (removeAttrs ids [ self ])
