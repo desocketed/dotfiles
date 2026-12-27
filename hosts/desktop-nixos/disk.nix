@@ -69,7 +69,9 @@ let
       "@nix" = subvolume "/nix";
       "@log" = subvolume "/var/log";
       "@snapshots" = subvolume "/.snapshots";
-    };
+    }
+    # The state an empty root keeps (./impermanence.nix)
+    // lib.optionalAttrs cfg.impermanence.enable { "@persist" = subvolume "/persist"; };
   };
 
   layout = { device, espSize }: {

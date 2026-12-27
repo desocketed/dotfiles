@@ -55,6 +55,12 @@
       url = "github:nix-community/disko/v1.13.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # The desktop's main install: what of its root outlasts a boot
+    impermanence = {
+      url = "github:nix-community/impermanence";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
     lanzaboote = {
       url = "github:nix-community/lanzaboote/v1.2.0";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -162,6 +168,7 @@
       nixosConfigurations.desktop = nixpkgs.lib.nixosSystem {
         modules = [
           inputs.disko.nixosModules.disko
+          inputs.impermanence.nixosModules.impermanence
           inputs.lanzaboote.nixosModules.lanzaboote
           ./hosts/desktop-nixos
         ];
@@ -169,6 +176,7 @@
       nixosConfigurations.desktop-rescue = nixpkgs.lib.nixosSystem {
         modules = [
           inputs.disko.nixosModules.disko
+          inputs.impermanence.nixosModules.impermanence
           inputs.lanzaboote.nixosModules.lanzaboote
           ./hosts/desktop-nixos
           { host.install = "rescue"; }

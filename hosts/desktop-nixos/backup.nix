@@ -106,7 +106,9 @@ in
           subvolumes = [
             "@home"
             "@data"
-          ];
+          ]
+          # The system's state, where the root does not keep it (./impermanence.nix)
+          ++ lib.optional cfg.impermanence.enable "@persist";
         };
         # The agents' work changes by the minute: every 15 minutes, all of a day, then one an hour
         # for a week, one a day for two weeks and one a week for a month. Never @build, @games,

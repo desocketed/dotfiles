@@ -12,21 +12,22 @@ the Samsung arrives and then stays as what the machine boots when the main disk 
 install names the other's disk, so neither can format or mount it. Neither is encrypted (a decision:
 `host.encrypt` in `./disk.nix`; the rescue system must boot with nobody typing).
 
-Each disk is one btrfs pool with eleven subvolumes, all in its top level:
+Each disk is one btrfs pool with eleven subvolumes (the main one twelve, with `@persist`), all in its top level:
 
-| subvolume    | mounted at                   | holds                                                                   |
-| ------------ | ---------------------------- | ----------------------------------------------------------------------- |
-| `@root`      | `/`                          | the system; renewed by a reinstall                                      |
-| `@home`      | `/home`                      | the user's home                                                         |
-| `@claude`    | `/home/<user>/claude`        | the agents' workspace: repositories, worktrees, notes, service state    |
-| `@build`     | `/home/<user>/claude/.build` | build output; never snapshotted, sent or moved                          |
-| `@data`      | `/data`                      | backups and recovered files; the user's own directory is `/data/<user>` |
-| `@games`     | `/home/<user>/Games`         | game installs; never snapshotted or sent                                |
-| `@containers` | `/home/<user>/.local/share/containers` | rootless Podman's storage; never snapshotted or sent          |
-| `@cache`     | `/home/<user>/.cache`        | caches; never snapshotted or sent                                       |
-| `@nix`       | `/nix`                       | the store                                                               |
-| `@log`       | `/var/log`                   | logs                                                                    |
-| `@snapshots` | `/.snapshots`                | snapshots (`./backup.nix`)                                              |
+| subvolume     | mounted at                             | holds                                                                   |
+| ------------- | -------------------------------------- | ----------------------------------------------------------------------- |
+| `@root`       | `/`                                    | the system; renewed by a reinstall, on the main install at every boot   |
+| `@home`       | `/home`                                | the user's home                                                         |
+| `@claude`     | `/home/<user>/claude`                  | the agents' workspace: repositories, worktrees, notes, service state    |
+| `@build`      | `/home/<user>/claude/.build`           | build output; never snapshotted, sent or moved                          |
+| `@data`       | `/data`                                | backups and recovered files; the user's own directory is `/data/<user>` |
+| `@games`      | `/home/<user>/Games`                   | game installs; never snapshotted or sent                                |
+| `@containers` | `/home/<user>/.local/share/containers` | rootless Podman's storage; never snapshotted or sent                    |
+| `@cache`      | `/home/<user>/.cache`                  | caches; never snapshotted or sent                                       |
+| `@nix`        | `/nix`                                 | the store                                                               |
+| `@log`        | `/var/log`                             | logs                                                                    |
+| `@snapshots`  | `/.snapshots`                          | snapshots (`./backup.nix`)                                              |
+| `@persist`    | `/persist`                             | main only: the system state an empty root keeps (`./impermanence.nix`)  |
 
 `@home`, `@claude` and `@data` are meant to outlive a reinstall. `@claude` is the most important
 one and its own subvolume for that: snapshotted more often than home and sent to the rescue disk as
@@ -316,13 +317,23 @@ itself, which has everything (the stick works too, as in phase 1).
             path:.#nixosConfigurations.desktop.config.system.build.destroyFormatMount
         lsblk -o NAME,SIZE,PARTLABEL,MODEL      # disk-main-* on the Samsung, disk-rescue-* as before
         findmnt -R /mnt
+        sudo install -d -m 700 /mnt/persist/passwords
+        sudo awk -F: '$1 == "<user>" { print $2 }' /etc/shadow |
+            sudo install -m 600 /dev/stdin /mnt/persist/passwords/<user>
+        sudo test -s /mnt/persist/passwords/<user> && echo ok      # without it no sudo after the reboot
         sudo mkdir -p -m 700 /mnt/var/log/install
         sudo nixos-install --flake "path:$PWD#desktop" --no-root-passwd 2>&1 |
             sudo tee /mnt/var/log/install/nixos-install.log
 
-    The hardware file is phase 1's. The account is made anew: without a hash in `local.nix` the
-    script of step 23 gives it the password the user has on the rescue system (`/etc/shadow` to
-    `/mnt/etc/shadow`, never printed), and stops when there is none.
+    Then the state the first boot's empty root must find in `/persist`:
+
+        sudo mkdir -p /mnt/persist/etc /mnt/persist/var/lib/nixos
+        sudo systemd-machine-id-setup --root=/mnt/persist
+        sudo cp -a /mnt/var/lib/nixos/. /mnt/persist/var/lib/nixos/
+
+    The hardware file is phase 1's. The account is made anew at every boot from the hash in
+    `/persist/passwords` (`./impermanence.nix`): to change the password, write another `mkpasswd`
+    hash there and run `just system`.
 
 23. Move `/home` and `~/claude`, each as its own subvolume, with Neomoon stopped so that its
     databases are whole: stop the launcher's host service and its containers (`systemctl --user
@@ -342,7 +353,7 @@ stop neomoon-host`, then `podman ps` shows none), close the programs that matter
           sudo btrfs subvolume delete /mnt-top/$s-move
           sudo btrfs subvolume delete /.snapshots/$s-move
         done
-        sudo btrfs subvolume list -t /mnt-top                 # @home, @claude and @build among the eleven
+        sudo btrfs subvolume list -t /mnt-top                 # @home, @claude, @build and @persist among the twelve
         sudo umount /mnt-top
 
     Every path here is `/mnt-top/…` or a snapshot: nothing under `/home` itself is deleted. The
@@ -413,6 +424,9 @@ The home setup lives in the kept `/home` and needs nothing, except after `--nix`
 has none of it, so before the reboot run `./install-home.sh` as in step 11, with the kept
 `/mnt/home/<user>/claude/.bare/neomoon.git` for the launcher.
 
+The main install keeps the state named below in `@persist`, which the script leaves alone; its old
+root holds nothing that is wanted.
+
 Without `--nix` the store and its old generations stay: the install adds a generation, and the old
 ones remain in the boot menu. The account is made anew with the same name and number, so `/home`,
 `~/claude` and `/data/<user>` fit; set its password as in step 10. What lived in the old `@root` is
@@ -443,6 +457,8 @@ needs a D-Bus daemon).
   rescue system sees as `/data/backup-main`, `@claude` as its own subvolume: home and data kept
   daily for 14 days, weekly for 8 weeks, monthly for 6 months, claude hourly for a week besides.
   Without the rescue disk the run fails and the next one catches up.
+
+On the main install `@persist` goes with `@home` and `@data`.
 
 `@build`, `@games`, `@containers` and `@cache` are in neither: they are never snapshotted and never
 sent, and a snapshot holds an empty directory where each is mounted.

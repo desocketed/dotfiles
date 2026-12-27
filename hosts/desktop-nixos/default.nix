@@ -24,6 +24,7 @@ in
   imports = [
     ./hardware.nix
     ./disk.nix
+    ./impermanence.nix
     ./backup.nix
     ./rescue.nix
     ../nixos-common.nix
@@ -75,6 +76,9 @@ in
         GOMODCACHE = "$HOME/.cache/go/mod";
         npm_config_cache = "$HOME/.cache/npm";
       };
+
+      # The main install starts from an empty root at every boot (./impermanence.nix)
+      host.impermanence.enable = cfg.install == "main";
 
       # Compressed swap in RAM; the disk has no swap partition
       zramSwap.enable = true;
