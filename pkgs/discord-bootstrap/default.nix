@@ -110,14 +110,17 @@ buildFHSEnv {
         # Not in nixpkgs' list: the voice module opens it for screen sharing, and without it asks for
         # plain memory only, which niri does not offer (the share ends at once)
         vulkan-loader
+        # Electron opens it to reach the keyring (oo7)
+        libsecret
         ;
       cc = lib.getLib pkgs.stdenv.cc.cc;
     };
 
   # No Wayland flags (nixpkgs adds --ozone-platform=wayland under NIXOS_OZONE_WL): the client is
   # Electron 44, which picks Wayland by itself in a Wayland session, and the same arguments
-  # would reach Phoenix, which is not Electron. The launcher finds updater_bootstrap beside it
-  runScript = "${unwrapped}/opt/Discord/discord";
+  # would reach Phoenix, which is not Electron. The keyring does need its flag: Electron chooses one
+  # by the desktop's name and has none for niri. The launcher finds updater_bootstrap beside it
+  runScript = "${unwrapped}/opt/Discord/discord --password-store=gnome-libsecret";
 
   extraInstallCommands = ''
     ln -s ${unwrapped}/share $out/share
