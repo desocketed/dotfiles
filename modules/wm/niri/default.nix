@@ -73,6 +73,17 @@ let
     runtimeInputs = [ pkgs.jq ];
     text = builtins.readFile ./cast-autotarget.sh;
   };
+  # Open workspaces to their monitors, after each switch
+  niri-workspaces-home = pkgs.writeShellApplication {
+    name = "niri-workspaces-home";
+    runtimeInputs = with pkgs; [
+      coreutils
+      findutils
+      gawk
+      jq
+    ];
+    text = builtins.readFile ./workspaces-home.sh;
+  };
   # Writes `niri validate`'s verdict on the config to cfg.validateReport, atomically.
   niriBin = if cfg.package == null then "niri" else "${niriInstalled}/bin/niri";
   niri-validate-report = pkgs.writeShellApplication {
@@ -480,6 +491,9 @@ in
             run mkdir -p "$(dirname "$conf")"
             run sh -c "printf '\ninclude \"mine.kdl\"\n' >> \"$conf\""
           fi
+        '';
+        home.activation.niriWorkspacesHome = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+          run ${lib.getExe niri-workspaces-home} || true
         '';
 
         services.swayidle = {
