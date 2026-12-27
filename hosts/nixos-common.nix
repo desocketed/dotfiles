@@ -1,4 +1,4 @@
-# The base of every NixOS host (hosts/desktop-nixos, hosts/framework-nixos): the one user, networking,
+# The base of every NixOS host (hosts/desktop-nixos, hosts/rivettop-nixos): the one user, networking,
 # audio, SSH, niri and its keyring, Flatpak and rootless Podman. A host adds only what is its own.
 #
 # Only who may log in lives in each host's gitignored ./local.nix (see its local.nix.example):
@@ -183,7 +183,7 @@ in
 
     # Left out, the user's choice: the laptop's 512 MB tmpfs at ~/claude/.tmp, scratch space shared
     # with the Neomoon containers. On a fresh install ~/claude does not exist yet, and a mount unit
-    # would create it owned by root: add it (hosts/framework-nixos has it) once Neomoon has run
+    # would create it owned by root: add it (hosts/rivettop-nixos has it) once Neomoon has run
 
     # Rootless Podman for Neomoon: home-manager can install podman but not the setuid
     # newuidmap/newgidmap wrappers it needs, so it comes from here

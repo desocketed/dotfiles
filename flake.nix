@@ -45,7 +45,7 @@
       flake = false;
     };
     # The launcher every host runs: `just update neomoon` moves it to the newest published commit; the
-    # desktop and the framework run the local repository's main instead (the justfile overrides this input)
+    # desktop and rivettop run the local repository's main instead (the justfile overrides this input)
     neomoon = {
       url = "github:dsktd/neomoon";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -153,12 +153,12 @@
           ./hosts/installer
         ];
       };
-      nixosConfigurations.framework = nixpkgs.lib.nixosSystem {
+      nixosConfigurations.rivettop = nixpkgs.lib.nixosSystem {
         specialArgs = { inherit (inputs) self; };
         modules = [
-          # Only for reinstalls: hosts/framework-nixos/disk.nix turns its config off
+          # Only for reinstalls: hosts/rivettop-nixos/disk.nix turns its config off
           inputs.disko.nixosModules.disko
-          ./hosts/framework-nixos
+          ./hosts/rivettop-nixos
           # What the community found this model needs: panel self-refresh off (it hangs), the fingerprint
           # reader, the light sensor, Framework's own tool
           "${inputs.nixos-hardware}/framework/13-inch/7040-amd"
@@ -188,7 +188,7 @@
       };
 
       homeConfigurations = {
-        "framework" = mkHost ./hosts/framework.nix;
+        "rivettop" = mkHost ./hosts/rivettop.nix;
         "work" = mkHost ./hosts/work.nix;
         "desktop" = mkHost ./hosts/desktop.nix;
         # The same profile under the rescue install's name: `just system` and `just home` go by one

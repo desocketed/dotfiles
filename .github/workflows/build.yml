@@ -21,13 +21,13 @@ jobs:
       # Personal values live in the gitignored hosts/local.nix; build with the example's placeholders.
       # Flakes only see files git knows about, hence the intent-to-add.
       - run: cp hosts/local.nix.example hosts/local.nix && git add -f -N hosts/local.nix
-      # One build each: a profile that does not evaluate (the framework's may use a Neomoon newer than
+      # One build each: a profile that does not evaluate (rivettop's may use a Neomoon newer than
       # the pinned one) must not keep the others from being tried. Shared packages are built once
       - run: |
           failed=
           for out in \
             homeConfigurations.desktop.activationPackage \
-            homeConfigurations.framework.activationPackage \
+            homeConfigurations.rivettop.activationPackage \
             homeConfigurations.work.activationPackage \
             packages.x86_64-linux.moonlander-firmware
           do

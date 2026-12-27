@@ -3,7 +3,7 @@
 { ... }:
 {
   host.user = "you";
-  # networking.hostName = "my-laptop"; # default: framework
+  # networking.hostName = "my-laptop"; # default: rivettop
   host.authorizedKeys = [
     # "ssh-ed25519 AAAA... you@desktop"
   ];

@@ -1,4 +1,4 @@
-# Everything for this repository. The profile (framework, desktop, desktop-rescue, work) is kept in
+# Everything for this repository. The profile (rivettop, desktop, desktop-rescue, work) is kept in
 # .selected-profile: set it once per machine with `just profile <name>`.
 
 dir := justfile_directory()
@@ -20,7 +20,7 @@ home: _selected
     set -eu
     neomoon=
     case '{{profile}}' in
-        desktop | desktop-rescue | framework) neomoon=$('{{just_executable()}}' --justfile '{{justfile()}}' _neomoon) ;;
+        desktop | desktop-rescue | rivettop) neomoon=$('{{just_executable()}}' --justfile '{{justfile()}}' _neomoon) ;;
     esac
     copy=$(mktemp -d); trap 'rm -r "$copy"' EXIT
     cp -r --reflink=auto '{{dir}}/.' "$copy"; rm -rf "$copy/.git"
@@ -135,11 +135,11 @@ check:
     }
     # As the machines with a local Neomoon build them (desktop-rescue is desktop's profile)
     if [ -n "$neomoon" ]; then
-        check framework "$neomoon"
+        check rivettop "$neomoon"
         check desktop "$neomoon"
     fi
     # The published pin: work, and what a fresh machine without a local clone builds
-    for name in framework desktop desktop-rescue work; do
+    for name in rivettop desktop desktop-rescue work; do
         check "$name" ""
     done
 
@@ -152,7 +152,7 @@ profile name:
     echo {{name}} > '{{dir}}/.selected-profile'
 
 _selected:
-    @[ -n '{{profile}}' ] || { echo "which machine is this? just profile framework (or desktop, desktop-rescue, work)" >&2; exit 1; }
+    @[ -n '{{profile}}' ] || { echo "which machine is this? just profile rivettop (or desktop, desktop-rescue, work)" >&2; exit 1; }
 
 # The machines Neomoon is developed on run the local repository's main, not the published pin: its
 # flake reference, or nothing (and a line saying so) where there is no local repository. Never

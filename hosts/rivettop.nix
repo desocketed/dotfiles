@@ -60,9 +60,9 @@ in
     niri.displays = lib.mkForce displays;
     # The third display is the built-in panel: Tab is its key, beside QWER and ASDF
     niri.tabDisplay = "eDP-1";
-    # The keyring here is oo7 (hosts/framework-nixos)
+    # The keyring here is oo7 (hosts/rivettop-nixos)
     niri.secretPortal = "oo7-portal"; # the name of its .portal file
-    # NixOS (hosts/framework-nixos): no nixGL
+    # NixOS (hosts/rivettop-nixos): no nixGL
     dotfiles.nixos = true;
     # NixOS installs niri, its units and session file
     niri.package = null;
@@ -100,7 +100,7 @@ in
     audio.enable = true;
     # The desktop's headset mix, sinks named alike. Unlike there it does not take the default sink:
     # away from the dock the sound stays on the speakers. The base station's udev rule is in
-    # hosts/framework-nixos
+    # hosts/rivettop-nixos
     novamix = {
       enable = true;
       settings.sinks = {
@@ -117,7 +117,7 @@ in
   programs.neomoon = {
     hosts = import ./neomoon-hosts.nix {
       inherit lib options;
-      self = "laptop";
+      self = "rivettop";
     };
     enable = true;
     # Built from the local repository's main by `just home`, like the desktop: the host service
@@ -176,7 +176,7 @@ in
   # Unfree, allowed by name for this host alone
   nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "discord-bootstrap";
 
-  # As the system says (hosts/framework-nixos): two builds at once, eight threads each
+  # As the system says (hosts/rivettop-nixos): two builds at once, eight threads each
   nix.settings.max-jobs = lib.mkForce 2;
   nix.settings.cores = lib.mkForce 8;
 

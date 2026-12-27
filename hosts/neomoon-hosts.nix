@@ -9,7 +9,7 @@
 }:
 let
   ids = {
-    laptop = "71c63009dbeca5689923ed6b7c25f66f7d1e8eca9cf806510c8bef2e82aa94e9";
+    rivettop = "71c63009dbeca5689923ed6b7c25f66f7d1e8eca9cf806510c8bef2e82aa94e9";
     desktop = "b76c3e39c6d5c397d01829798fd2dd99bef461ce27e67be4d2456c819994c0d0";
   };
   # A launcher from before one of these options refuses it
@@ -28,6 +28,6 @@ lib.mapAttrs (
   // lib.optionalAttrs (known ? words) { words = true; }
   # The phone is paired with the desktop and reaches the laptop's roles through it. What can pose as
   # the phone on the desktop can write to them too; the user accepted that (2026-12-27)
-  // lib.optionalAttrs (known ? devices && self == "laptop") { devices = true; }
+  // lib.optionalAttrs (known ? devices && self == "rivettop") { devices = true; }
   // lib.optionalAttrs (known ? packages) { packages = true; }
 ) (removeAttrs ids [ self ])

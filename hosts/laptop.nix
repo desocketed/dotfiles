@@ -1,4 +1,4 @@
-# Framework laptop with the two BenQ monitors: shared by the framework and work hosts.
+# Framework laptop with the two BenQ monitors: shared by the rivettop and work profiles.
 { config, ... }:
 let
   monitors = config.modules.dotfiles.monitors;

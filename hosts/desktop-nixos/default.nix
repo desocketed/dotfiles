@@ -160,7 +160,7 @@ in
       # paired before it can do anything
       programs.kdeconnect.enable = true;
 
-      # The user's choices, as the laptop has them (hosts/framework-nixos); one line each:
+      # The user's choices, as the laptop has them (hosts/rivettop-nixos); one line each:
       # boot.kernelPackages = pkgs.linuxPackages_latest;  # the newest kernel instead of the LTS one
       # nix.settings = { max-jobs = 4; cores = 8; };      # fewer compilers at once during a switch
 

@@ -11,7 +11,7 @@ let
   # The official client from Discord's own download, which updates itself (pkgs/discord-bootstrap)
   discord = pkgs.callPackage ../pkgs/discord-bootstrap { };
 
-  # The two monitors by make, model and serial (as in ./framework.nix, which shares them through
+  # The two monitors by make, model and serial (as in ./rivettop.nix, which shares them through
   # the KVM), so connector names do not matter. The serials are in local.nix
   center_display = config.modules.dotfiles.monitors.main;
   right_display = config.modules.dotfiles.monitors.side;
@@ -137,7 +137,7 @@ in
     home.packages = [
       pkgs.qmk
       discord
-      # What the distribution provided before NixOS, as on the laptop (./framework.nix)
+      # What the distribution provided before NixOS, as on the laptop (./rivettop.nix)
       pkgs.firefox
       # Mod+Z in niri (binds.kdl)
       zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.beta
@@ -157,7 +157,7 @@ in
       kvm = true;
       # Neomoon stays a Doom build from this checkout (it is visible in the containers)
       config = "${config.modules.dotfiles.dir}/doom";
-      # As on the laptop (./framework.nix):
+      # As on the laptop (./rivettop.nix):
       neomacs = true;
       # The Mechanic's own container beside the Manager's: each watches the other's heartbeat
       roles = [ "mechanic" ];

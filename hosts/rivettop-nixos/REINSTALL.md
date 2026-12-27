@@ -7,7 +7,7 @@ USB stick, a network and a second drive for the backup.
 ## Before wiping
 
 1. Back up to the second drive: all of `/home` that matters (`~/claude`, `~/.ssh`), and this
-   checkout with its gitignored files (`hosts/local.nix`, `hosts/framework-nixos/local.nix`,
+   checkout with its gitignored files (`hosts/local.nix`, `hosts/rivettop-nixos/local.nix`,
    the niri `local.kdl` and `workspaces.kdl`), for example `cp -a <checkout> <drive>/dotfiles`.
    Outside `/home`, take what you do not want to set up again, such as
    `/etc/NetworkManager/system-connections` and `/etc/ssh` (the host keys).
@@ -22,7 +22,7 @@ USB stick, a network and a second drive for the backup.
        cp -a /media/dotfiles /tmp/dotfiles
        cd /tmp/dotfiles
 
-4. Set `host.disk` in `hosts/framework-nixos/local.nix` to the laptop's own disk, from
+4. Set `host.disk` in `hosts/rivettop-nixos/local.nix` to the laptop's own disk, from
    `ls -l /dev/disk/by-id/ | grep nvme` and `lsblk -o NAME,SIZE,MODEL,SERIAL`.
 5. Partition, format and mount under `/mnt`. This wipes `host.disk`: the first command prints
    it, so check it before the second, and again when disko asks to confirm.
@@ -31,8 +31,8 @@ USB stick, a network and a second drive for the backup.
    `disk-main-root` (the script formats and mounts by those labels).
 
        alias n='nix --experimental-features "nix-command flakes"'
-       n eval --raw path:.#nixosConfigurations.framework.config.disko.devices.disk.main.device; echo
-       n run path:.#nixosConfigurations.framework.config.system.build.destroyFormatMount
+       n eval --raw path:.#nixosConfigurations.rivettop.config.disko.devices.disk.main.device; echo
+       n run path:.#nixosConfigurations.rivettop.config.system.build.destroyFormatMount
 
    Check before going on: `findmnt -R /mnt` shows `/mnt`, `/mnt/nix` and `/mnt/home` with
    `compress=zstd,noatime`, and `/mnt/boot`.
@@ -41,13 +41,13 @@ USB stick, a network and a second drive for the backup.
    system built from it would not boot. Unlike on the desktop, keep the filesystems in it:
 
        nixos-generate-config --root /mnt --show-hardware-config \
-           > hosts/framework-nixos/hardware.nix
+           > hosts/rivettop-nixos/hardware.nix
 
    It should name `/`, `/nix`, `/home` and `/boot`, and `swapDevices = [ ];`.
 
 7. Install. `path:` matters: it includes the gitignored `local.nix`.
 
-       nixos-install --flake path:/tmp/dotfiles#framework --no-root-passwd
+       nixos-install --flake path:/tmp/dotfiles#rivettop --no-root-passwd
 
 8. Unless `local.nix` has a password hash: `nixos-enter --root /mnt -c 'passwd <user>'`.
 9. Copy the checkout to where `hosts/local.nix` says it is (`modules.dotfiles.dir`), then reboot:
@@ -59,9 +59,9 @@ USB stick, a network and a second drive for the backup.
 ## First boot
 
 10. Restore `~/claude`, `~/.ssh` and the rest of the backup.
-11. `cd ~/dotfiles && just profile framework && just system && just home`, then log out and in
+11. `cd ~/dotfiles && just profile rivettop && just system && just home`, then log out and in
     again.
-12. Commit the new `hosts/framework-nixos/hardware.nix`.
+12. Commit the new `hosts/rivettop-nixos/hardware.nix`.
 
 ## Notes
 

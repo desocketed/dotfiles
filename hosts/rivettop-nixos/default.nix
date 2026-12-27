@@ -1,5 +1,5 @@
-# The Framework laptop, the NixOS side (`nixosConfigurations.framework`); the user's own setup
-# is the home-manager profile of the same name (hosts/framework.nix). `just system`
+# The Framework laptop, the NixOS side (`nixosConfigurations.rivettop`); the user's own setup
+# is the home-manager profile of the same name (hosts/rivettop.nix). `just system`
 # switches this one, `just home` that one.
 #
 # The base every NixOS host needs is ../nixos-common.nix; here is what only the laptop has. Who may
@@ -26,8 +26,8 @@ in
   ++ lib.optional (builtins.pathExists ./local.nix) ./local.nix;
 
   config = {
-    networking.hostName = lib.mkDefault "framework"; # its own name is in local.nix
-    host.homeProfile = "framework";
+    networking.hostName = lib.mkDefault "rivettop"; # its own name is in local.nix
+    host.homeProfile = "rivettop";
     host.gaming.enable = true;
     host.monitors.ddc.enable = true;
     # The release this machine was first installed with (system-1-link): never change it
@@ -39,7 +39,7 @@ in
 
     nix.settings = {
       # 16 threads and 15.6 GB: at most two builds at once, eight threads each, so a switch
-      # cannot start sixteen compilers per package (hosts/framework.nix says the same for the
+      # cannot start sixteen compilers per package (hosts/rivettop.nix says the same for the
       # user's own nix.conf, which a trusted user's client sends along)
       max-jobs = 2;
       cores = 8;
@@ -72,10 +72,10 @@ in
         );
       }
     ];
-    # Neomoon's proxy TLS port, relayed to the LAN (hosts/framework.nix): a phone downloads its APK
+    # Neomoon's proxy TLS port, relayed to the LAN (hosts/rivettop.nix): a phone downloads its APK
     # and pairs there. Every request needs a device key, a pairing code or the proxy password
     networking.firewall.allowedTCPPorts = [ 8443 ];
-    # Neomoon's iroh node (hosts/framework.nix): the direct path for a phone on the same network
+    # Neomoon's iroh node (hosts/rivettop.nix): the direct path for a phone on the same network
     networking.firewall.allowedUDPPorts = [ 47614 ];
     # KDE Connect, for the phone: the app, its daemon (started with the session by its autostart
     # file) and its ports (1714-1764, TCP and UDP). A device has to be paired before it can do anything
@@ -101,7 +101,7 @@ in
     services.power-profiles-daemon.enable = true;
     services.upower.enable = true;
 
-    # The Arctis base station's hidraw nodes for the seat's user (novamix, hosts/framework.nix). A
+    # The Arctis base station's hidraw nodes for the seat's user (novamix, hosts/rivettop.nix). A
     # package, not extraRules: those are read after uaccess is applied
     services.udev.packages = [
       (pkgs.writeTextDir "lib/udev/rules.d/70-novamix.rules" (
