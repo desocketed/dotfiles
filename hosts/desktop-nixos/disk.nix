@@ -57,18 +57,20 @@ let
       # reinstall keeps or wipes it by itself (--build); and host.buildDisk moves it to another disk
       # by one line. With that set it stays in the pool, empty and unmounted
       "@build" = if cfg.buildDisk == null then subvolume build else { };
-      # Game installs and their Wine prefixes: large and changed by every patch, so a subvolume of
-      # their own, which no snapshot or send of @home includes (./backup.nix)
-      "@games" = subvolume games;
-      # Rootless Podman's images, containers and volumes, and the user's caches: rebuilt or fetched
-      # again, and they change all the time. In no snapshot or send, as @games
-      "@containers" = subvolume containers;
-      "@cache" = subvolume cache;
       # Backups and recovered files
       "@data" = subvolume "/data";
       "@nix" = subvolume "/nix";
       "@log" = subvolume "/var/log";
       "@snapshots" = subvolume "/.snapshots";
+    }
+    # Only the main install: the rescue install keeps the layout it was made with, so it needs no
+    # one-off migration. Game installs and their Wine prefixes are large and change with every patch;
+    # rootless Podman's storage and the user's caches are rebuilt or fetched again. Each is a
+    # subvolume of its own, which no snapshot or send of @home includes (./backup.nix)
+    // lib.optionalAttrs (!rescue) {
+      "@games" = subvolume games;
+      "@containers" = subvolume containers;
+      "@cache" = subvolume cache;
     }
     # The state an empty root keeps (./impermanence.nix)
     // lib.optionalAttrs cfg.impermanence.enable { "@persist" = subvolume "/persist"; };
@@ -187,16 +189,22 @@ in
     # itself. Not by tmpfiles: it refuses a root-owned directory inside a user's
     systemd.services.home-mounts-owner =
       let
-        mounts = map (d: "${utils.escapeSystemdPath d}.mount") [
-          claude
-          build
-          games
-          containers
-          cache
-        ];
+        mounts = map (d: "${utils.escapeSystemdPath d}.mount") (
+          [
+            claude
+            build
+          ]
+          ++ lib.optionals (!rescue) [
+            games
+            containers
+            cache
+          ]
+        );
         owned = [
           claude
           build
+        ]
+        ++ lib.optionals (!rescue) [
           games
           "${home}/.local"
           "${home}/.local/share"

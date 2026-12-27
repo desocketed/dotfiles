@@ -3,24 +3,10 @@
 The short list; reasons are in [INSTALL.md](INSTALL.md), placeholders as there. Run in `<checkout>`:
 steps 1 to 6 on the rescue system, with this change pulled, the rest on the main system.
 
-1. **New subvolumes on the Sabrent, before `just system` mounts them** (only a fresh install makes
-   them). Close games and programs, `systemctl --user stop neomoon-host`, `podman ps` shows none.
-   `podman info -f '{{.Store.GraphDriverName}}'` says `overlay`; with `btrfs`, `podman system reset`.
-
-       sudo mount --mkdir -o subvolid=5 /dev/disk/by-partlabel/disk-rescue-root /mnt-top
-       h=/mnt-top/@home/<user>
-       for p in games:Games containers:.local/share/containers cache:.cache; do
-         sudo btrfs subvolume create /mnt-top/@${p%:*}
-         sudo mv $h/${p#*:} $h/${p#*:}.old
-         sudo -u <user> mkdir $h/${p#*:}
-         sudo cp -a --reflink=always $h/${p#*:}.old/. /mnt-top/@${p%:*}/
-       done
-       just system && sudo reboot
-
-   Check `findmnt` on the three paths, a game and Neomoon. Only then delete the three `*.old` (before
-   step 6). The old Go and npm caches may go too: `sudo rm -rf ~/go/pkg/mod ~/.npm`.
-   **Steam**: in Settings, Storage, add `~/Games/Steam`, make it the default, and move the installed
-   games there. The client and its settings stay in `~/.local/share/Steam`.
+1. **Nothing on the Sabrent changes.** `@games`, `@containers` and `@cache` exist only on the main
+   install; the rescue install keeps its layout, and `just system` there is safe. Steam: once on the
+   main install, Settings, Storage, add `~/Games/Steam` as the default and move the games there. The
+   old Go and npm caches may go: `rm -rf ~/go/pkg/mod ~/.npm`.
 
 2. **The disk** ([steps 19 and 20](INSTALL.md#phase-2-the-main-install-on-the-samsung)): `host.disk`
    in `local.nix` is `/dev/disk/by-id/nvme-Samsung_SSD_990_PRO_…4TB_…` with the serial, not a
@@ -43,9 +29,11 @@ steps 1 to 6 on the rescue system, with this change pulled, the rest on the main
    file there is no `sudo` after the reboot.
 
 6. **Move and boot**: [steps 23 to 26](INSTALL.md#phase-2-the-main-install-on-the-samsung), with
-   `/data`. Games and containers come along if you snapshot them too, as `/.snapshots/games-move` and
-   `containers-move`, and add `games containers` (and `data`) to step 23's loop. Else they are fetched
-   and built again. The cache is not moved. Wi-Fi and Bluetooth pairings, if wanted, before rebooting:
+   `/data`. On the rescue disk games, containers and the cache are plain folders inside `@home`, so
+   they ride along in it. Before the first boot, with the main pool's top mounted at `/mnt-top`, move
+   the games into their subvolume and drop the rest (one disk, so the copy is a reflink):
+   `cp -a --reflink=always /mnt-top/@home/<user>/Games/. /mnt-top/@games/`, then empty
+   `/mnt-top/@home/<user>/{Games,.cache,.local/share/containers}`. Containers are built again. Wi-Fi and Bluetooth pairings, if wanted, before rebooting:
    `sudo cp -a` the contents of `/etc/NetworkManager/system-connections` and `/var/lib/bluetooth` to
    the same paths below `/mnt/persist`. Flatpak apps are installed again.
 
