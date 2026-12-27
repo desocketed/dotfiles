@@ -36,7 +36,7 @@ and sends never carry build output; it can go to another disk with `host.buildDi
 label, `./disk.nix`; the machine boots without that disk). The mount points below the home are
 the user's: the service `home-mounts-owner` sets their owner after the mounts at every boot. A disk
 installed before `@games`, `@containers` and `@cache` needs them made by hand, in the pool's top
-level, before its next `just system`.
+level, before its next `just system`. The checklist for the Samsung is [SAMSUNG.md](SAMSUNG.md).
 
 - **The first install on a disk** is disko's `destroy,format` (steps 7 and 22): everything on that
   disk is lost.
