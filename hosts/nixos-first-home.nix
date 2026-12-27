@@ -74,7 +74,7 @@ let
 in
 {
   options.host.homeProfile = lib.mkOption {
-    type = lib.types.enum (builtins.attrNames self.homeConfigurations);
+    type = lib.types.enum (lib.remove "bootstrap" (builtins.attrNames self.homeConfigurations));
     description = "This host's home-manager profile, the one its `just home` applies.";
   };
 

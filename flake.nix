@@ -190,6 +190,11 @@
         # The same profile under the rescue install's name: `just system` and `just home` go by one
         # name (.selected-profile), and on that disk it must never be the main system's
         "bolttop-rescue" = mkHost ./hosts/bolttop.nix;
+        # What a host's first login applies before its own profile, so the tty works at once
+        "bootstrap" = home-manager.lib.homeManagerConfiguration {
+          inherit pkgs;
+          modules = [ ./hosts/bootstrap.nix ];
+        };
       };
     };
 }
