@@ -27,6 +27,7 @@ in
 
   config = {
     networking.hostName = lib.mkDefault "framework"; # its own name is in local.nix
+    host.homeProfile = "framework";
     host.gaming.enable = true;
     host.monitors.ddc.enable = true;
     # The release this machine was first installed with (system-1-link): never change it

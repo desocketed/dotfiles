@@ -14,7 +14,10 @@ let
   cfg = config.host;
 in
 {
-  imports = [ ./cachix ];
+  imports = [
+    ./cachix
+    ./nixos-first-home.nix
+  ];
 
   options.host = {
     user = lib.mkOption {
@@ -74,7 +77,7 @@ in
     // lib.optionalAttrs (cfg.initialHashedPassword != null) {
       inherit (cfg) initialHashedPassword;
     };
-    # Log in on tty1 without a password; the login shell starts niri (below)
+    # Log in on tty1 without a password; the login shell starts niri (./nixos-first-home.nix)
     services.getty.autologinUser = cfg.user;
 
     networking.networkmanager.enable = true;
@@ -139,17 +142,9 @@ in
     services.dbus.packages = [ pkgs.gcr_3 ];
     # programs.niri routes the secret portal to gnome-keyring, which is no longer there
     xdg.portal.config.niri."org.freedesktop.impl.portal.Secret" = lib.mkForce "oo7-portal";
-    # No display manager: getty autologins on tty1 and the login shell starts niri. It asks the
-    # session's unit, not for a process called niri: the home setup runs `niri validate` at the
-    # start of every user session (niri-validate.service), and a login that met it stayed a shell
-    environment.loginShellInit = ''
-      if [ "$(tty)" = /dev/tty1 ] && [ -z "''${WAYLAND_DISPLAY-}" ] && ! systemctl --user -q is-active niri.service; then
-        exec niri-session -l
-      fi
-    '';
     programs.zsh.enable = true;
     # A home with no zsh files yet (a fresh install before the home setup) would get zsh's
-    # first-time wizard at login, before the line above can start niri
+    # first-time wizard at login, before the login lines of ./nixos-first-home.nix run
     programs.zsh.shellInit = "zsh-newuser-install() { :; }";
 
     # Flatpak, system-wide; apps come from Flathub with `flatpak install flathub <app-id>`

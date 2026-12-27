@@ -153,6 +153,7 @@
         ];
       };
       nixosConfigurations.framework = nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit (inputs) self; };
         modules = [
           # Only for reinstalls: hosts/framework-nixos/disk.nix turns its config off
           inputs.disko.nixosModules.disko
@@ -166,6 +167,7 @@
       # The desktop twice, each on its own disk (hosts/desktop-nixos): the main system, and the same
       # one with the recovery tools on the machine's second disk
       nixosConfigurations.desktop = nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit (inputs) self; };
         modules = [
           inputs.disko.nixosModules.disko
           inputs.impermanence.nixosModules.impermanence
@@ -174,6 +176,7 @@
         ];
       };
       nixosConfigurations.desktop-rescue = nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit (inputs) self; };
         modules = [
           inputs.disko.nixosModules.disko
           inputs.impermanence.nixosModules.impermanence

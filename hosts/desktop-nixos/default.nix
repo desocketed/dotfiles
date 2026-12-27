@@ -77,6 +77,8 @@ in
         npm_config_cache = "$HOME/.cache/npm";
       };
 
+      host.homeProfile = if cfg.install == "rescue" then "desktop-rescue" else "desktop";
+
       # The main install starts from an empty root at every boot (./impermanence.nix)
       host.impermanence.enable = cfg.install == "main";
 
