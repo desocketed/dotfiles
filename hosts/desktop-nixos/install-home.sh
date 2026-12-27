@@ -176,6 +176,11 @@ until NIX_REMOTE=daemon nix-store --query --hash "$generation" >/dev/null 2>&1; 
   sleep 0.2
 done
 
+# The parents of the mount points below the home, made as root by the mounting
+for p in Games .cache .local .local/share .local/share/containers; do
+  [ ! -d "$home/$p" ] || chown "$user:users" "$home/$p"
+done
+
 as_user() {
   runuser -u "$user" -- env -i HOME="$home" USER="$user" LOGNAME="$user" TERM=dumb \
     PATH=/run/current-system/sw/bin NIX_REMOTE=daemon SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \

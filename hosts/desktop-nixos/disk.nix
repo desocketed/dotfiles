@@ -32,6 +32,8 @@ let
   claude = "${home}/claude";
   build = "${claude}/.build";
   games = "${home}/Games";
+  containers = "${home}/.local/share/containers";
+  cache = "${home}/.cache";
 
   subvolume = mountpoint: {
     inherit mountpoint;
@@ -58,6 +60,10 @@ let
       # Game installs and their Wine prefixes: large and changed by every patch, so a subvolume of
       # their own, which no snapshot or send of @home includes (./backup.nix)
       "@games" = subvolume games;
+      # Rootless Podman's images, containers and volumes, and the user's caches: rebuilt or fetched
+      # again, and they change all the time. In no snapshot or send, as @games
+      "@containers" = subvolume containers;
+      "@cache" = subvolume cache;
       # Backups and recovered files
       "@data" = subvolume "/data";
       "@nix" = subvolume "/nix";
@@ -173,26 +179,37 @@ in
     };
 
     # systemd mounts by path, home, then claude, then .build, and makes a missing mount point as
-    # root; a new subvolume's top directory is root's too. Home itself is the account's (made and
-    # chowned when the users are, before any of these mounts). These are given to the user
-    # whenever one of them is mounted, only the directory itself. Not by tmpfiles: it refuses a
-    # root-owned directory inside a user's
-    systemd.services.claude-owner =
+    # root (the parents of the containers' one included); a new subvolume's top directory is root's
+    # too. Home itself is the account's (made and chowned when the users are, before any of these
+    # mounts). These are given to the user whenever one of them is mounted, only the directory
+    # itself. Not by tmpfiles: it refuses a root-owned directory inside a user's
+    systemd.services.home-mounts-owner =
       let
         mounts = map (d: "${utils.escapeSystemdPath d}.mount") [
           claude
           build
           games
+          containers
+          cache
+        ];
+        owned = [
+          claude
+          build
+          games
+          "${home}/.local"
+          "${home}/.local/share"
+          containers
+          cache
         ];
       in
       {
-        description = "Give ${claude}, its .build and ${games} to ${user.name}";
+        description = "Give the mount points below ${home} to ${user.name}";
         wantedBy = mounts;
         after = mounts;
         before = [ "systemd-user-sessions.service" ];
         serviceConfig = {
           Type = "oneshot";
-          ExecStart = "${pkgs.coreutils}/bin/chown ${user.name}:${user.group} ${claude} ${build} ${games}";
+          ExecStart = "${pkgs.coreutils}/bin/chown ${user.name}:${user.group} ${lib.concatStringsSep " " owned}";
         };
       };
 
