@@ -24,4 +24,5 @@ lib.mapAttrs (
   // lib.optionalAttrs (known ? commits) { commits = true; }
   // lib.optionalAttrs (known ? messages) { messages = true; }
   // lib.optionalAttrs (known ? sessions) { sessions = true; }
+  // lib.optionalAttrs (known ? words) { words = true; } # the user writes to the roles of one from the other
 ) (removeAttrs ids [ self ])
