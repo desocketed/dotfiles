@@ -110,13 +110,8 @@ in
       claude-snap.enable = false;
 
       audio.enable = true;
-      # The native client's Quest banners: filtered by a local proxy (modules/apps/discord/README.md).
       # discord.enable (the Firefox app) stays off: its `discord` desktop entry clashes with the
       # client's
-      discord.phoenixNoQuests = {
-        enable = true;
-        command = "${discord}/bin/discord";
-      };
       jellyfin.enable = true;
       lubelogger.enable = false;
       music.enable = true;
@@ -140,8 +135,7 @@ in
 
     home.packages = [
       pkgs.qmk
-      # For its desktop entry and icon: the Quest filter's `discord` wins over this one's
-      (lib.lowPrio discord)
+      discord
       # What the distribution provided before NixOS, as on the laptop (./framework.nix)
       pkgs.firefox
       # Mod+Z in niri (binds.kdl)
