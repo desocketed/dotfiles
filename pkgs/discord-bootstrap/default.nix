@@ -107,6 +107,9 @@ buildFHSEnv {
         libdbusmenu
         wayland
         speechd-minimal
+        # Not in nixpkgs' list: the voice module opens it for screen sharing, and without it asks for
+        # plain memory only, which niri does not offer (the share ends at once)
+        vulkan-loader
         ;
       cc = lib.getLib pkgs.stdenv.cc.cc;
     };
