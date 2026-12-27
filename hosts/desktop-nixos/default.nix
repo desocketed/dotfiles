@@ -94,6 +94,7 @@ in
       environment.systemPackages = [
         pkgs.sbctl
         pkgs.efibootmgr # both installs name their boot entry (INSTALL.md)
+        pkgs.lutris # here and not in the home profile: it needs Steam, which is allowed below
         # KDE Connect's tray icon, started with the session
         (pkgs.makeAutostartItem {
           name = "org.kde.kdeconnect.nonplasma";
