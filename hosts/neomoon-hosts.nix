@@ -1,7 +1,7 @@
 # The machines whose Neomoons know each other, by public key: what `nix run
 # ~/claude/_tools/neomoon#neomoon-run -- id` prints there (also in ~/claude/.services/remote-run/id).
 # Each lets all the others run reading commands on it and read its roles' sessions, and exchanges the
-# launcher's commits and its roles' notes with them.
+# launcher's commits, its roles' notes and what it has built with Nix with them.
 {
   lib,
   options,
@@ -26,4 +26,5 @@ lib.mapAttrs (
   // lib.optionalAttrs (known ? sessions) { sessions = true; }
   # The user writes to the roles of one from the other
   // lib.optionalAttrs (known ? words) { words = true; }
+  // lib.optionalAttrs (known ? packages) { packages = true; }
 ) (removeAttrs ids [ self ])
