@@ -36,6 +36,7 @@ steps 1 to 6 on the rescue system, with this change pulled, the rest on the main
    `/mnt-top/@home/<user>/{Games,.cache,.local/share/containers}`. Containers are built again. Wi-Fi and Bluetooth pairings, if wanted, before rebooting:
    `sudo cp -a` the contents of `/etc/NetworkManager/system-connections` and `/var/lib/bluetooth` to
    the same paths below `/mnt/persist`. Flatpak apps are installed again.
+   A login on tty1 that finds no home generation applies the home setup itself first (network, minutes).
 
 7. **Keyring credential**: [step 15](INSTALL.md#first-boot) again. The moved one was sealed on the
    other system. Type the same password, so that the moved keyring still opens.
