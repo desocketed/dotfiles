@@ -190,8 +190,9 @@ in
           scope = "lan";
         }
       ];
-      # The phone reaches this machine's Neomoon over iroh (no shared network needed), with an app of
-      # its own beside the laptop's: Neomoon builds and signs the APK itself (unit neomoon-apk)
+      # The phone reaches this machine's Neomoon over iroh (no shared network needed), with the one
+      # app for all hosts, net.dsktd.neomoon (the user, 2026-12-27): only this machine builds and
+      # signs it (unit neomoon-apk)
       remote = {
         gateway.enable = true;
         iroh = {
@@ -200,11 +201,7 @@ in
           # replaces took host 47614 too; hosts/desktop-nixos opens it in the firewall)
           port = 47614;
         };
-        apk = {
-          enable = true;
-          appId = "net.dsktd.neomoon.desktop";
-          appName = "Neomoon Desktop";
-        };
+        apk.enable = true;
       };
       hosts = import ./neomoon-hosts.nix {
         inherit lib options;
