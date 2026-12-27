@@ -24,6 +24,6 @@ lib.mapAttrs (
   // lib.optionalAttrs (known ? commits) { commits = true; }
   // lib.optionalAttrs (known ? messages) { messages = true; }
   // lib.optionalAttrs (known ? sessions) { sessions = true; }
-  # TODO: once the laptop's Manager has retired (the user, 2026-12-27), to write to the roles of one from the other:
-  # // lib.optionalAttrs (known ? words) { words = true; }
+  # The user writes to the roles of one from the other
+  // lib.optionalAttrs (known ? words) { words = true; }
 ) (removeAttrs ids [ self ])
