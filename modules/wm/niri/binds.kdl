@@ -114,6 +114,10 @@ binds {
   // Record a region: once to pick it and start, again to stop and copy the file
   Shift+Print { spawn-sh "$HOME/.config/niri/bin/screenrecord"; }
   Mod+Print { spawn-sh "$HOME/.config/niri/bin/qr"; }
+  // What a screen share shows (the Dynamic Cast Target): C for cast, like S for shot above
+  Mod+Alt+C { set-dynamic-cast-window; }
+  Mod+Alt+Shift+C { set-dynamic-cast-monitor; }
+  Mod+Alt+Ctrl+C { clear-dynamic-cast-target; }
 
   Mod+Shift+O { quit; }
 
