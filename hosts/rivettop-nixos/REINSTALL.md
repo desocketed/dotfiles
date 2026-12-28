@@ -1,7 +1,7 @@
 # Reinstalling the laptop from scratch
 
 Rebuilds the layout in `./disk.nix`: a 1 GB EFI system partition and btrfs with the subvolumes
-`@`, `@nix` and `@home`. **The whole disk is wiped.** Needs a NixOS unstable minimal ISO on a
+`@root`, `@nix`, `@home`, `@persist`, `@log` and `@swap`. **The whole disk is wiped.** Needs a NixOS unstable minimal ISO on a
 USB stick, a network and a second drive for the backup.
 
 ## Before wiping
@@ -43,13 +43,21 @@ USB stick, a network and a second drive for the backup.
        nixos-generate-config --root /mnt --show-hardware-config \
            > hosts/rivettop-nixos/hardware.nix
 
-   It should name `/`, `/nix`, `/home` and `/boot`, and `swapDevices = [ ];`.
+   It should name `/`, `/nix`, `/home`, `/persist`, `/var/log`, `/swap` and `/boot`, and
+   `swapDevices = [ ];`.
 
 7. Install. `path:` matters: it includes the gitignored `local.nix`.
 
        nixos-install --flake path:/tmp/dotfiles#rivettop --no-root-passwd
 
-8. Unless `local.nix` has a password hash: `nixos-enter --root /mnt -c 'passwd <user>'`.
+8. The root is empty at every boot (`../nixos-impermanence.nix`), so the password and the machine id
+   go where they are kept. `mkpasswd` asks for the password; without the file there is no `sudo`:
+
+       install -d -m 700 /mnt/persist/passwords
+       n shell nixpkgs#mkpasswd -c mkpasswd -m yescrypt | install -m 600 /dev/stdin /mnt/persist/passwords/<user>
+       mkdir -p /mnt/persist/etc /mnt/persist/var/lib/nixos
+       systemd-machine-id-setup --root=/mnt/persist
+       cp -a /mnt/var/lib/nixos/. /mnt/persist/var/lib/nixos/
 9. Copy the checkout to where `hosts/local.nix` says it is (`modules.dotfiles.dir`), then reboot:
 
        cp -a /tmp/dotfiles /mnt/home/<user>/dotfiles

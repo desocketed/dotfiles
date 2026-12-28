@@ -53,9 +53,13 @@ in
               type = "btrfs";
               extraArgs = [ "-f" ];
               subvolumes = {
-                "@" = subvolume "/";
+                "@root" = subvolume "/";
                 "@nix" = subvolume "/nix";
                 "@home" = subvolume "/home";
+                # ./impermanence.nix
+                "@persist" = subvolume "/persist";
+                "@log" = subvolume "/var/log";
+                "@swap" = subvolume "/swap";
               };
             };
           };

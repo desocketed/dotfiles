@@ -31,6 +31,8 @@ in
     networking.hostName = lib.mkDefault "rivettop"; # its own name is in local.nix
     host.homeProfile = "rivettop";
     host.gaming.enable = true;
+    # An empty root at every boot (../nixos-impermanence.nix, ./impermanence.nix)
+    host.impermanence.enable = true;
     host.monitors.ddc.enable = true;
     # The release this machine was first installed with (system-1-link): never change it
     system.stateVersion = "27.05";
@@ -145,7 +147,7 @@ in
     zramSwap.enable = true;
     # Behind zram (which has the higher priority), room on disk for what does not compress:
     # slow, but the machine stays up. btrfs: made with `btrfs filesystem mkswapfile` by NixOS; a
-    # subvolume with an active swap file cannot be snapshotted
+    # subvolume with an active swap file cannot be snapshotted, so it has its own (./impermanence.nix)
     # The three btrfs subvolumes (./hardware.nix gives their devices): compressed, and no access
     # times written on every read. Compression is one setting for the whole filesystem and applies
     # to what is written from now on; `btrfs filesystem defragment -r -czstd <dir>` recompresses

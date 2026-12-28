@@ -16,6 +16,16 @@ let
 in
 {
   config = lib.mkIf config.host.impermanence.enable {
+    environment.persistence."/persist".directories = [
+      # Enrolled fingerprints
+      "/var/lib/fprint"
+      # The state of services that run under a user of their own; systemd wants it closed
+      {
+        directory = "/var/lib/private";
+        mode = "0700";
+      }
+    ];
+
     # ./hardware.nix names @
     fileSystems."/".options = lib.mkForce (subvolume "@root").options;
     fileSystems."/persist" = subvolume "@persist";
