@@ -204,7 +204,9 @@ in
       # The user's choices, one line each:
       # reportRepo = "dsktd/homun-inbox";  # where `neom-report` files bugs (the laptop's inbox)
       # memory = "24g";                    # each role's container at most; default 60 % of the machine's
-    };
+    }
+    # While a game runs the containers are held at 2 CPUs (only with a launcher that has the option)
+    // lib.optionalAttrs (options.programs.neomoon ? games) { games.enable = true; };
 
     # When the default sink is missing (a missing default sink), WirePlumber
     # falls back to the sink with the highest priority: make that the headset, not HDMI or onboard
