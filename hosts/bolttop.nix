@@ -40,14 +40,6 @@ let
   };
 in
 {
-  options.bolttop.threads = lib.mkOption {
-    type = lib.types.nullOr (
-      lib.types.addCheck lib.types.ints.positive (n: n >= 16 && lib.mod n 2 == 0)
-    );
-    default = 32;
-    description = "The CPU's thread count (`nproc`), which the container CPU pin is derived from; set it in hosts/local.nix when it is not 32. null pins nothing.";
-  };
-
   config = {
     modules = {
       # NixOS (hosts/bolttop-nixos): no nixGL
