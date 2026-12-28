@@ -118,7 +118,13 @@ in
       # For a later anti-cheat boot entry, which checks for an IOMMU and a TPM. amd_iommu has no
       # "on" value: the kernel uses the IOMMU once the firmware enables it (INSTALL.md), and this
       # keeps devices translated rather than passed through
-      boot.kernelParams = [ "iommu.passthrough=0" ];
+      boot.kernelParams = [
+        "iommu.passthrough=0"
+        # A login on the serial port too, for a VM run with -nographic; the screen stays the main
+        # console because it comes last
+        "console=ttyS0,115200"
+        "console=tty0"
+      ];
       security.tpm2.enable = true;
       # TODO: the eacnix boot entry (a foreign signed kernel beside this one)
 
