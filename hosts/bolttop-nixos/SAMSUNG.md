@@ -84,7 +84,7 @@ machine: keep the signing and GPG keys elsewhere too. **In no copy:** `~/Games`,
 `/var/log`), `/root`, `/srv`, `/tmp`. `passwd` does not last (step 22 says how to change it).
 
 **Kept:** the other subvolumes (`/home`, `~/claude`, `/data`, `/nix`, `/var/log`, ...) and, in
-`/persist`, the list in `./impermanence.nix`: machine id, SSH host keys, password hash, NetworkManager
+`/persist`, the list in `../nixos-impermanence.nix`: machine id, SSH host keys, password hash, NetworkManager
 connections, and `/var/lib` of nixos, systemd, NetworkManager, bluetooth, tpm2-tss, fwupd, flatpak,
 containers, power-profiles-daemon, upower and sbctl.
 
@@ -97,6 +97,6 @@ After one, the last three roots are still there, the newest `@root-old-1`:
     sudo mount --mkdir -o ro,subvolid=5 /dev/disk/by-partlabel/disk-main-root /mnt-top
     sudo ls /mnt-top/@root-old-1/var/lib
 
-Add the path to `./impermanence.nix`, `just system`, and copy what was there to `/persist/<path>`
+Add the path to `../nixos-impermanence.nix`, `just system`, and copy what was there to `/persist/<path>`
 before the next reboot; a fourth reboot deletes it. **Expect this in the first weeks**: something
 will lose its settings, and each time it is a missing line.

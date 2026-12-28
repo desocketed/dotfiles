@@ -18,9 +18,11 @@ in
   imports = [
     ./hardware.nix
     ./disk.nix
+    ./impermanence.nix
     ./power.nix
     ../nixos-common.nix
     ../nixos-gaming.nix
+    ../nixos-impermanence.nix
     ../nixos-monitors.nix
   ]
   ++ lib.optional (builtins.pathExists ./local.nix) ./local.nix;

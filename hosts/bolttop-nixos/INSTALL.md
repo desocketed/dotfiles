@@ -27,7 +27,7 @@ Each disk is one btrfs pool with eleven subvolumes (the main one twelve, with `@
 | `@nix`        | `/nix`                                 | the store                                                               |
 | `@log`        | `/var/log`                             | logs                                                                    |
 | `@snapshots`  | `/.snapshots`                          | snapshots (`./backup.nix`)                                              |
-| `@persist`    | `/persist`                             | main only: the system state an empty root keeps (`./impermanence.nix`)  |
+| `@persist`    | `/persist`                             | main only: the system state an empty root keeps (`../nixos-impermanence.nix`)  |
 
 `@home`, `@claude` and `@data` are meant to outlive a reinstall. `@claude` is the most important
 one and its own subvolume for that: snapshotted more often than home and sent to the rescue disk as
@@ -332,7 +332,7 @@ itself, which has everything (the stick works too, as in phase 1).
         sudo cp -a /mnt/var/lib/nixos/. /mnt/persist/var/lib/nixos/
 
     The hardware file is phase 1's. The account is made anew at every boot from the hash in
-    `/persist/passwords` (`./impermanence.nix`): to change the password, write another `mkpasswd`
+    `/persist/passwords` (`../nixos-impermanence.nix`): to change the password, write another `mkpasswd`
     hash there and run `just system`.
 
 23. Move `/home` and `~/claude`, each as its own subvolume, with Neomoon stopped so that its

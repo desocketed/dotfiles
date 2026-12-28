@@ -1,8 +1,8 @@
-# The main install's root is new at every boot (host.impermanence.enable): the initrd moves @root
-# aside and makes an empty subvolume in its place, so the system is what this repository declares
-# plus the state listed here, kept in @persist (mounted at /persist, ./disk.nix). The last three
-# roots stay in the pool's top level (@root-old-1 the newest), to fetch what was missed.
-# @home and the other subvolumes are not touched. SAMSUNG.md says how to find missing state.
+# The root is new at every boot (host.impermanence.enable): the initrd moves @root aside and makes an
+# empty subvolume in its place, so the system is what this repository declares plus the state listed
+# here, kept in @persist (mounted at /persist by the host's own files). The last three roots stay in
+# the pool's top level (@root-old-1 the newest), to fetch what was missed. @home and the other
+# subvolumes are not touched. bolttop-nixos/SAMSUNG.md says how to find missing state.
 {
   config,
   lib,
@@ -15,16 +15,9 @@ let
   device = "${utils.escapeSystemdPath root}.device";
 in
 {
-  options.host.impermanence.enable = lib.mkEnableOption "an empty root at every boot, the declared state kept in /persist (the main install only)";
+  options.host.impermanence.enable = lib.mkEnableOption "an empty root at every boot, the declared state kept in /persist";
 
   config = lib.mkIf cfg.impermanence.enable {
-    assertions = [
-      {
-        assertion = cfg.install == "main";
-        message = "host.impermanence.enable is for the main install: the rescue system keeps its root.";
-      }
-    ];
-
     boot.initrd.systemd.services.new-root = {
       description = "Replace the root subvolume with an empty one";
       wantedBy = [ "initrd.target" ];
@@ -74,7 +67,7 @@ in
         "/var/lib/containers"
         "/var/lib/power-profiles-daemon"
         "/var/lib/upower"
-        # Secure Boot's signing keys (./default.nix)
+        # Secure Boot's signing keys (bolttop-nixos/default.nix)
         "/var/lib/sbctl"
       ];
     };
@@ -93,7 +86,7 @@ in
     ];
 
     # /etc/shadow goes with the root, so accounts are made at every boot from what is declared. The
-    # password's hash is a file of /persist, root's, mode 600 (INSTALL.md step 22); `passwd` does
+    # password's hash is a file of /persist, root's, mode 600 (bolttop-nixos/INSTALL.md step 22); `passwd` does
     # not outlast a reboot
     users.mutableUsers = false;
     users.users.${cfg.user} = {

@@ -37,7 +37,7 @@ for a in "$@"; do
   esac
 done
 
-# Only the main install has @persist (./impermanence.nix)
+# Only the main install has @persist (../nixos-impermanence.nix)
 persist=; [ "$install" = main ] && persist=@persist
 
 die() { echo "reinstall-keep-data: $*" >&2; exit 1; }

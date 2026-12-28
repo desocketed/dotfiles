@@ -184,6 +184,7 @@
         modules = [
           # Only for reinstalls: hosts/rivettop-nixos/disk.nix turns its config off
           inputs.disko.nixosModules.disko
+          inputs.impermanence.nixosModules.impermanence
           ./hosts/rivettop-nixos
           # What the community found this model needs: panel self-refresh off (it hangs), the fingerprint
           # reader, the light sensor, Framework's own tool

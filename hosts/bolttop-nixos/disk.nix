@@ -72,7 +72,7 @@ let
       "@containers" = subvolume containers;
       "@cache" = subvolume cache;
     }
-    # The state an empty root keeps (./impermanence.nix)
+    # The state an empty root keeps (../nixos-impermanence.nix)
     // lib.optionalAttrs cfg.impermanence.enable { "@persist" = subvolume "/persist"; };
   };
 

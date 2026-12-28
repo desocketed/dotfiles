@@ -24,11 +24,11 @@ in
   imports = [
     ./hardware.nix
     ./disk.nix
-    ./impermanence.nix
     ./backup.nix
     ./rescue.nix
     ../nixos-common.nix
     ../nixos-gaming.nix
+    ../nixos-impermanence.nix
     ../nixos-monitors.nix
   ]
   ++ lib.optional (builtins.pathExists ./local.nix) ./local.nix;
@@ -79,7 +79,8 @@ in
 
       host.homeProfile = if cfg.install == "rescue" then "bolttop-rescue" else "bolttop";
 
-      # The main install starts from an empty root at every boot (./impermanence.nix)
+      # The main install starts from an empty root at every boot (../nixos-impermanence.nix);
+      # the rescue system keeps its root
       host.impermanence.enable = cfg.install == "main";
 
       # Compressed swap in RAM; the disk has no swap partition

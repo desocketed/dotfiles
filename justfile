@@ -65,7 +65,15 @@ system: _selected
         echo "nothing to switch: this system is already running and is the one that boots"
         exit 0
     fi
-    {{nh}} os switch "path:$dir/flake" -H {{profile}} --ask
+    # A root on another subvolume than the running one (hosts/nixos-impermanence.nix turned on or off)
+    # cannot be switched to while running: only the next boot has it
+    verb=switch
+    subvol=$(awk '$2 == "/" { print $4 }' "$new/etc/fstab" | tr , '\n' | sed -n 's|^subvol=/*||p')
+    if [ -n "$subvol" ] && [ "$subvol" != "$(findmnt -no FSROOT / | sed 's|^/||')" ]; then
+        verb=boot
+        echo "the root moves to the subvolume $subvol: this system starts with the next reboot"
+    fi
+    {{nh}} os "$verb" "path:$dir/flake" -H {{profile}} --ask
 
 # What exactly the last system switch changed: packages, then every file under /etc line by line
 changes:

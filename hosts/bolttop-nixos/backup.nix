@@ -107,7 +107,7 @@ in
             "@home"
             "@data"
           ]
-          # The system's state, where the root does not keep it (./impermanence.nix)
+          # The system's state, where the root does not keep it (../nixos-impermanence.nix)
           ++ lib.optional cfg.impermanence.enable "@persist";
         };
         # The agents' work changes by the minute: every 15 minutes, all of a day, then one an hour
