@@ -22,7 +22,12 @@ in
       description = "Replace the root subvolume with an empty one";
       wantedBy = [ "initrd.target" ];
       requires = [ device ];
-      after = [ device ];
+      # A resume from hibernation first: it brings back a system that has the pool mounted, and what is
+      # changed on the disk before that breaks the filesystem
+      after = [
+        device
+        "systemd-hibernate-resume.service"
+      ];
       before = [ "sysroot.mount" ];
       unitConfig.DefaultDependencies = false;
       serviceConfig.Type = "oneshot";
