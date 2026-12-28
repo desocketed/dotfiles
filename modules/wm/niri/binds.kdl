@@ -123,6 +123,10 @@ binds {
   Mod+Grave { toggle-overview; }
 
   Mod+P { spawn "~/sh/niri-screenshare"; }
+  // What a Dynamic Cast Target share shows: the focused window, the focused monitor, nothing
+  Mod+Ctrl+P { set-dynamic-cast-window; }
+  Mod+Alt+P { set-dynamic-cast-monitor; }
+  Mod+Ctrl+Alt+P { clear-dynamic-cast-target; }
 
   Pause { spawn-sh "$HOME/.config/niri/bin/wl-freeze -c \"niri msg --json focused-window | jq '.pid'\""; }
 
