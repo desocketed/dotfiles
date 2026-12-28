@@ -28,7 +28,7 @@
   fileSystems."/" = {
     device = "/dev/disk/by-uuid/43a23ab3-7e6d-4418-a031-b8c829a67e12";
     fsType = "btrfs";
-    options = [ "subvol=@" ];
+    options = [ "subvol=@root" ];
   };
 
   fileSystems."/nix" = {
