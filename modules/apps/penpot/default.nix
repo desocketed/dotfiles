@@ -143,6 +143,11 @@ in
         penpot-frontend = part {
           image = "docker.io/penpotapp/frontend:${version}";
           memory = "256m";
+          # Its web server ends at once when it cannot find their names
+          after = [
+            "backend"
+            "exporter"
+          ];
           ports = [ "127.0.0.1:${toString cfg.port}:8080" ];
           volumes = [
             "penpot-assets:/opt/data/assets"
