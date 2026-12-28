@@ -109,6 +109,8 @@ in
       lubelogger.enable = false;
       music.enable = true;
       media-exclusive.enable = true;
+      # `penpot` starts it, `penpot stop` ends it
+      penpot.enable = true;
       presence.enable = true;
       rtp-receive.enable = true;
       settop-play.enable = true;
