@@ -113,6 +113,18 @@
           ];
         };
 
+      # Root's builds (`just system`) fetch what the other machines have built, as the home setup's do
+      # (hosts/neomoon-hosts.nix). A Neomoon pin from before the module leaves it out
+      fromOtherHosts =
+        self:
+        nixpkgs.lib.optional (inputs.neomoon ? nixosModules) (
+          { lib, options, ... }:
+          {
+            imports = [ inputs.neomoon.nixosModules.default ];
+            programs.neomoon.hosts = import ./hosts/neomoon-hosts.nix { inherit lib options self; };
+          }
+        );
+
       mkBolttop =
         install:
         nixpkgs.lib.nixosSystem {
@@ -123,7 +135,8 @@
             inputs.lanzaboote.nixosModules.lanzaboote
             ./hosts/bolttop-nixos
             { host = { inherit install; }; }
-          ];
+          ]
+          ++ fromOtherHosts "bolttop";
         };
     in
     {
@@ -175,7 +188,8 @@
           # What the community found this model needs: panel self-refresh off (it hangs), the fingerprint
           # reader, the light sensor, Framework's own tool
           "${inputs.nixos-hardware}/framework/13-inch/7040-amd"
-        ];
+        ]
+        ++ fromOtherHosts "rivettop";
       };
 
       # One host, two bootable systems, each on its own disk (hosts/bolttop-nixos): the main one, and
