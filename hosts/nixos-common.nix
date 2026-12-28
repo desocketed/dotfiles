@@ -49,6 +49,9 @@ in
         "flakes"
       ];
       trusted-users = [ "@wheel" ];
+      # A store path is on the disk before Nix calls it finished. Without it a reset during a first login
+      # leaves empty files that count as good, and the next try fails on them (the desktop, 2026-12-27)
+      fsync-store-paths = true;
     };
 
     users.users.${cfg.user} = {
