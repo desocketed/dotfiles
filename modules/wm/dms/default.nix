@@ -22,9 +22,10 @@ in
     };
     description = ''
       Output name (its connector, or niri's "MAKE MODEL SERIAL") to the index of
-      the DMS bar on that output (0 is the first bar in DMS's settings). Each such bar is hidden while the active
-      Niri workspace of every output it is on has no windows (OLED burn-in)
-      and shown otherwise. Empty turns it off.
+      the DMS bar on that output (0 is the first bar in DMS's settings). Each such bar hides itself once the active
+      Niri workspace of every output it is on has had no windows for 3 seconds
+      (OLED burn-in), and comes out for the pointer at its edge. With a window it
+      always shows. Empty turns it off.
     '';
   };
 

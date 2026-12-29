@@ -1,6 +1,7 @@
-//! Hides a DMS bar while the active workspace of its output has no windows
-//! (OLED burn-in), and shows it again otherwise. Follows Niri's event stream;
-//! no polling.
+//! Turns on a DMS bar's own autohide once the active workspace of its output
+//! has had no windows for `HIDE_AFTER` (OLED burn-in), and off again as soon as
+//! it has one. A bar that is hidden so still comes out for the pointer at its
+//! edge. Follows Niri's event stream; no polling.
 //!
 //! Usage: dms-bar-autohide BARS.json, where BARS.json maps an output name to
 //! the index of the DMS bar shown on it, e.g. `{"DP-1": 0, "DP-2": 0}`. A bar
@@ -16,11 +17,18 @@ use std::io::BufRead;
 use std::io::BufReader;
 use std::process::Command;
 use std::process::Stdio;
+use std::sync::mpsc;
+use std::sync::mpsc::RecvTimeoutError;
+use std::time::Duration;
+use std::time::Instant;
 
 use anyhow::Context;
 use anyhow::Result;
 use anyhow::bail;
 use serde::Deserialize;
+
+/// How long a workspace stays empty before its bar hides.
+const HIDE_AFTER: Duration = Duration::from_secs(3);
 
 #[derive(Deserialize, Debug)]
 struct Workspace {
@@ -171,11 +179,32 @@ fn changes(
         .collect()
 }
 
+/// The `changes` to make at `now`: a show at once, a hide when the bar has been
+/// wanted hidden for `HIDE_AFTER`. `hide_at` keeps when each waiting hide is due.
+fn due(
+    changes: Vec<(u32, bool)>,
+    hide_at: &mut BTreeMap<u32, Instant>,
+    now: Instant,
+) -> Vec<(u32, bool)> {
+    hide_at.retain(|bar, _| changes.contains(&(*bar, false)));
+    changes
+        .into_iter()
+        .filter(|&(bar, visible)| visible || *hide_at.entry(bar).or_insert(now + HIDE_AFTER) <= now)
+        .collect()
+}
+
 fn set_visible(
     bar: u32,
     visible: bool,
 ) -> bool {
-    let verb = if visible { "reveal" } else { "hide" };
+    call_bar(if visible { "manualHide" } else { "autoHide" }, bar)
+}
+
+/// Runs `verb` of DMS's bar commands on `bar`.
+fn call_bar(
+    verb: &str,
+    bar: u32,
+) -> bool {
     Command::new("dms")
         .args(["ipc", "call", "bar", verb, "index", &bar.to_string()])
         .stdout(Stdio::null())
@@ -214,14 +243,35 @@ fn main() -> Result<()> {
         .spawn()
         .context("starting niri msg event-stream")?;
     let stdout = child.stdout.take().context("event-stream stdout")?;
+    let (sender, lines) = mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+            if sender.send(line).is_err() {
+                break;
+            }
+        }
+    });
     let mut state = State::default();
     let mut applied = HashMap::new();
+    let mut hide_at = BTreeMap::new();
     let mut connectors = BTreeSet::new();
-    for line in BufReader::new(stdout).lines() {
-        let Ok(event) = serde_json::from_str::<Event>(&line?) else {
-            continue;
+    loop {
+        // Until the next event, or the next hide that is due.
+        let next: Option<&Instant> = hide_at.values().min();
+        let line = match next {
+            Some(at) => lines.recv_timeout(at.saturating_duration_since(Instant::now())),
+            None => lines.recv().map_err(|_| RecvTimeoutError::Disconnected),
         };
-        state.apply(event);
+        match line {
+            Ok(line) => {
+                let Ok(event) = serde_json::from_str::<Event>(&line) else {
+                    continue;
+                };
+                state.apply(event);
+            }
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => break,
+        }
         // A monitor came or went: a connector may now be another one.
         let now = state.connectors();
         if now != connectors {
@@ -233,12 +283,21 @@ fn main() -> Result<()> {
                 Err(e) => eprintln!("{e:#}"),
             }
         }
-        for (bar, visible) in changes(&state, &bars, &applied) {
-            // A failed call (DMS not up yet) is retried on the next event.
-            if set_visible(bar, visible) {
+        let changes = changes(&state, &bars, &applied);
+        for (bar, visible) in due(changes, &mut hide_at, Instant::now()) {
+            // The first time also undo a plain hide, which keeps a bar from coming out at all: an
+            // older version of this program left it in DMS's settings.
+            let shown = applied.contains_key(&bar) || call_bar("reveal", bar);
+            hide_at.remove(&bar);
+            // A failed call (DMS not up yet) is retried on the next event, a hide also after
+            // the same wait.
+            if shown && set_visible(bar, visible) {
                 applied.insert(bar, visible);
             } else {
                 eprintln!("dms ipc call bar for {bar} failed");
+                if !visible {
+                    hide_at.insert(bar, Instant::now() + HIDE_AFTER);
+                }
             }
         }
     }
@@ -352,6 +411,23 @@ mod tests {
         assert_eq!(changes(&state, &bars, &applied), vec![(0, false)]);
         applied.insert(0, false);
         assert!(changes(&state, &bars, &applied).is_empty());
+    }
+
+    #[test]
+    fn test_a_hide_waits_and_a_show_does_not() {
+        let start = Instant::now();
+        let mut hide_at = BTreeMap::new();
+        assert!(due(vec![(0, false)], &mut hide_at, start).is_empty());
+        // The wait counts from the first time, not from the last event.
+        let half = start + HIDE_AFTER / 2;
+        assert!(due(vec![(0, false)], &mut hide_at, half).is_empty());
+        let end = start + HIDE_AFTER;
+        assert_eq!(due(vec![(0, false)], &mut hide_at, end), vec![(0, false)]);
+        // A window in between: the wait starts again.
+        assert!(due(vec![], &mut hide_at, end).is_empty());
+        assert!(due(vec![(0, false)], &mut hide_at, end).is_empty());
+        assert_eq!(due(vec![(0, true)], &mut hide_at, end), vec![(0, true)]);
+        assert!(hide_at.is_empty());
     }
 
     #[test]
