@@ -206,7 +206,9 @@ in
       # memory = "24g";                    # each role's container at most; default 60 % of the machine's
     }
     # While a game runs the containers are held at 2 CPUs (only with a launcher that has the option)
-    // lib.optionalAttrs (options.programs.neomoon ? games) { games.enable = true; };
+    // lib.optionalAttrs (options.programs.neomoon ? games) { games.enable = true; }
+    # Neomoon 2.0's trial beside today's: no role uses it yet (only with a launcher that has it)
+    // lib.optionalAttrs (options.programs.neomoon ? v2Trial) { v2Trial.enable = true; };
 
     # When the default sink is missing (a missing default sink), WirePlumber
     # falls back to the sink with the highest priority: make that the headset, not HDMI or onboard
