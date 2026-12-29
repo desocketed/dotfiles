@@ -171,6 +171,7 @@ let
     "rules"
     "local"
   ]
+  ++ lib.optional cfg.has2612 "rules-26.12"
   ++ lib.optional localWorkspaces "workspaces";
   defaultWorkspaces =
     let
@@ -248,8 +249,9 @@ in
       type = lib.types.nullOr lib.types.str;
       default = null;
       example = "eDP-1";
-      description = "Output a drawing tablet's pen moves on; null spans every output.";
+      description = "Output a drawing tablet's pen moves on (with has2612 only on its active window); null spans every output.";
     };
+    has2612 = lib.mkEnableOption "what needs niri 26.12 or newer (rules-26.12.kdl); an older niri refuses the whole configuration with it";
     focusHold = {
       enable =
         lib.mkEnableOption "focus hold: focus stays on a window matching a rule while it is open"
@@ -447,6 +449,7 @@ in
                   tablet {
                     left-handed
                     map-to-output "${cfg.tabletDisplay}"
+                    ${lib.optionalString cfg.has2612 "map-to-focused-window"}
                   }
                 }
               ''

@@ -1,0 +1,20 @@
+// What needs niri 26.12 (modules.niri.has2612): an older one refuses the whole configuration
+// Games: the mouse stays in the focused one; a key that moves the focus lets it out
+window-rule {
+  match app-id="^gamescope$"
+  match app-id="^steam_app_"
+  match app-id=r#"(?i)^wow.*\.exe$"#
+  grab-mouse-when-focused true
+}
+// Chat and password prompts are not in a shared screen, which shows what is behind them
+window-rule {
+  match app-id="equibop"
+  match app-id="discord"
+  match app-id="SchildiChatAlpha"
+  match app-id="org.gnome.Fractal"
+  match app-id="pinentry"
+  match app-id="gcr-prompter"
+  match app-id="^org\\.keepassxc\\.KeePassXC$"
+  match app-id="^com\\.danklinux\\.dms$" title="^Authentication$"
+  block-out-from "screencast" kind="hide"
+}

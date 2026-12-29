@@ -2,6 +2,7 @@ include "mine/binds.kdl"
 include "mine/input.kdl"
 include "mine/layout.kdl"
 include "mine/rules.kdl"
+include optional=true "mine/rules-26.12.kdl"
 include "mine/workspaces.kdl"
 include "mine/misc.kdl"
 // Written by the niri module from modules.niri.displays
