@@ -11,5 +11,6 @@
     ./claude-snap
     ./neomoon-remote
     ./penpot
+    ./zen
   ];
 }

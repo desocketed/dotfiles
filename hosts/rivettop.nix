@@ -11,7 +11,6 @@
   lib,
   options,
   pkgs,
-  zen-browser,
   ...
 }:
 let
@@ -111,6 +110,7 @@ in
     };
     # `penpot` starts it, `penpot stop` ends it
     penpot.enable = true;
+    zen.enable = true;
   };
 
   services.podman.enable = true; # Missing dependency of neomoon
@@ -185,8 +185,6 @@ in
     # The official client from Discord's own download: it installs itself into
     # ~/.config/discord and updates there by itself (pkgs/discord-bootstrap)
     (pkgs.callPackage ../pkgs/discord-bootstrap { })
-    # Mod+Z in niri (binds.kdl); the binary and app-id are zen-beta
-    zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.beta
     # The standard symbolic icons; GTK 4 programs such as pipewire-control-center do not bring them
     pkgs.adwaita-icon-theme
     pkgs.pipewire-control-center

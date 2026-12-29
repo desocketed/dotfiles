@@ -4,7 +4,6 @@
   lib,
   options,
   pkgs,
-  zen-browser,
   ...
 }:
 let
@@ -118,6 +117,7 @@ in
       syncthing.enable = true;
       tv-login.enable = true;
       wayland.enable = true;
+      zen.enable = true;
 
       dev.enable = true;
       emacs.enable = true;
@@ -134,8 +134,6 @@ in
       discord
       # What the distribution provided before NixOS, as on the laptop (./rivettop.nix)
       pkgs.firefox
-      # Mod+Z in niri (binds.kdl)
-      zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.beta
       pkgs.bazaar # the app store for Flatpak, which ./nixos-common.nix sets up with Flathub
       pkgs.adwaita-icon-theme
       pkgs.pwvucontrol
