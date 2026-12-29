@@ -14,8 +14,8 @@
   #   side = "ABC Vendor Model SERIAL-B";
   # };
 
-  # Desktop only: the CPU's thread count (`nproc`) when it is not 32; Neomoon's container CPU pin
-  # is derived from it (hosts/bolttop.nix). null pins nothing
+  # Desktop only: the CPU's thread count (`nproc`), to pin Neomoon's Manager container to the last
+  # four cores (hosts/bolttop.nix); without it the container has all CPUs
   # bolttop.threads = 32;
 
   # Desktop only: where `settop play <url>` sends videos (key: ~/.ssh/settop-play).

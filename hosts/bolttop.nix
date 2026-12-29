@@ -16,8 +16,8 @@ let
   center_display = config.modules.dotfiles.monitors.main;
   right_display = config.modules.dotfiles.monitors.side;
 
-  # The Manager's container gets the last four cores and their SMT siblings. `threads` is what
-  # `nproc` says on the machine: 32 gives "12-15,28-31". null pins nothing
+  # The Manager's container has all CPUs (the user, 2026-12-29). With `threads` set to what `nproc`
+  # says it gets the last four cores and their SMT siblings: 32 gives "12-15,28-31"
   threads = config.bolttop.threads;
   pin =
     if threads == null then

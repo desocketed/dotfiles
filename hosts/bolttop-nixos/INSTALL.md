@@ -65,7 +65,7 @@ the laptop's `hosts/local.nix` and change it), from the `local.nix.example` besi
 - `hosts/local.nix`, the home profile's: `modules.dotfiles.dir`, `modules.dotfiles.username`,
   `modules.dotfiles.timezone`, `modules.dotfiles.monitors.{main,side}` (the two monitors by make,
   model and serial, from `niri msg outputs`; until then the connector names `DP-1` and `DP-2`),
-  `bolttop.threads` when `nproc` is not 32, `modules.settop-play.*`, `programs.git.settings.user.*`,
+  `bolttop.threads` to pin Neomoon's Manager container to four cores, `modules.settop-play.*`, `programs.git.settings.user.*`,
   `modules.email.*`, and `programs.neomoon.roleSettings` (the roles' names; a Manager nobody
   attends needs `manager.session.permission_mode`).
 
