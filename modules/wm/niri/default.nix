@@ -342,6 +342,7 @@ in
           swaybg
           nirius
           wl-freeze
+          wtype
         ]);
 
         # The units go to ~/.local/share/systemd/user, which systemd reads and sd-switch does not: a
