@@ -170,6 +170,7 @@ in
         "Bash(nix eval *)"
         "Bash(nix flake *)"
         "Bash(nix path-info *)"
+        "mcp__plugin_neomoon_git__git_worktree"
       ];
       # Both editor slots follow her too, so she has a tab beside the Manager's
       screen.slots = {
