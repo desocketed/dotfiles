@@ -38,8 +38,7 @@ let
       inherit rate;
     };
     scale = 1.0;
-    # An OLED flickers with it on the desktop: only for the windows that ask (rules.kdl)
-    vrr = "on-demand";
+    # No vrr: these OLEDs flicker with it, in games too (the user, 2026-12-29)
   };
 in
 [
