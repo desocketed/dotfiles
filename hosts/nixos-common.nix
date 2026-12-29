@@ -8,6 +8,7 @@
   config,
   lib,
   pkgs,
+  self,
   ...
 }:
 let
@@ -134,6 +135,9 @@ in
 
     # niri, its units and session file; the home-manager side sets modules.niri.package = null
     programs.niri.enable = true;
+    # Newer than our nixpkgs has: drop this once nixos-unstable has niri >= 26.12 (flake.nix)
+    programs.niri.package =
+      self.inputs.nixpkgs-niri.legacyPackages.${pkgs.stdenv.hostPlatform.system}.niri;
     # The keyring is oo7, not the gnome-keyring that programs.niri turns on. Nobody types a
     # password at this login, so there is nothing for PAM to unlock a keyring with: oo7 takes its
     # key from the credential oo7.keyring-encryption-password, which is made once by hand and

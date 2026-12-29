@@ -3,6 +3,7 @@
   config,
   lib,
   crane,
+  nixpkgs-niri,
   ...
 }:
 let
@@ -342,7 +343,8 @@ in
           swaybg
           nirius
           wl-freeze
-          wtype
+          # 0.5, from the input niri is pinned to (flake.nix)
+          nixpkgs-niri.legacyPackages.${pkgs.stdenv.hostPlatform.system}.wtype
         ]);
 
         # The units go to ~/.local/share/systemd/user, which systemd reads and sd-switch does not: a

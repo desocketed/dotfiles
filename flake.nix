@@ -4,6 +4,8 @@
   inputs = {
     crane.url = "github:ipetkov/crane";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    # niri 26.12 and wtype 0.5, from nixpkgs master; drop this once nixos-unstable has niri >= 26.12
+    nixpkgs-niri.url = "github:nixos/nixpkgs/b3e6624abfeb3d70eedc1e331b1d35842e24246e";
     nur = {
       url = "github:nix-community/NUR";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -103,6 +105,7 @@
               neomacs
               nixgl
               nixos-hardware
+              nixpkgs-niri
               neomoon
               zen-browser
               ;

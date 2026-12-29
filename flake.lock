@@ -443,6 +443,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-niri": {
+      "locked": {
+        "lastModified": 1798555821,
+        "narHash": "sha256-U3CLAQIiy90vKOQyN8FCA065m1Xf8rnIUlSE49oSEZc=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "b3e6624abfeb3d70eedc1e331b1d35842e24246e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "b3e6624abfeb3d70eedc1e331b1d35842e24246e",
+        "type": "github"
+      }
+    },
     "nixpkgs-stable": {
       "locked": {
         "lastModified": 1798352418,
@@ -569,6 +585,7 @@
         "nixgl": "nixgl",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_3",
+        "nixpkgs-niri": "nixpkgs-niri",
         "nur": "nur",
         "qmk_firmware": "qmk_firmware",
         "zen-browser": "zen-browser"
