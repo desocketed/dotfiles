@@ -135,12 +135,19 @@ in
 
     # Solid black desktop background: DMS takes "#rrggbb" as a wallpaper path.
     # The "config reloaded" toast is on again (it was off while dms-bar-autohide
-    # rewrote the cursor config). Merged into session.json, where DMS keeps them.
+    # rewrote the cursor config). Merged into session.json, where DMS keeps them; without
+    # that file DMS draws a wallpaper of its own, so it is made when missing. A running DMS
+    # does not read the file again and would write over it: it is started again on a change.
     home.activation.dmsBlackBackground = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       f="''${XDG_STATE_HOME:-$HOME/.local/state}/dms/session.json"
-      if [ -f "$f" ]; then
+      if ! ${lib.getExe pkgs.jq} -e '.wallpaperPath == "#000000" and .perMonitorWallpaper != true and .perModeWallpaper != true' "$f" > /dev/null 2>&1; then
         tmp=$(mktemp)
-        ${lib.getExe pkgs.jq} '. + {wallpaperPath: "#000000", perMonitorWallpaper: false, showConfigReloadToast: true}' "$f" > "$tmp" && $DRY_RUN_CMD mv "$tmp" "$f" || rm -f "$tmp"
+        { if [ -f "$f" ]; then cat "$f"; else echo '{}'; fi; } \
+          | ${lib.getExe pkgs.jq} '. + {wallpaperPath: "#000000", perMonitorWallpaper: false, perModeWallpaper: false, showConfigReloadToast: true}' > "$tmp" \
+          && $DRY_RUN_CMD mkdir -p "$(dirname "$f")" \
+          && $DRY_RUN_CMD mv "$tmp" "$f" \
+          && { $DRY_RUN_CMD ${config.systemd.user.systemctlPath} --user try-restart dms.service || true; } \
+          || rm -f "$tmp"
       fi
     '';
 
