@@ -158,6 +158,19 @@ in
       # A headless session cannot ask for a permission: without a mode the Manager may run nothing.
       # Auto runs the ordinary and still stops at the risky (the laptop sets its own in local.nix)
       roleSettings.manager.session.permission_mode = "auto";
+      # Neomoon is developed on this machine: what the Operator needs for that and for our Neomacs fork,
+      # on top of what Neomoon allows every Operator
+      claudeSettings.mechanic.permissions.allow = [
+        "Read(/@HOME@/claude/neomacs/neomacs/**)"
+        "Edit(/@HOME@/claude/neomacs/neomacs/**)"
+        "Bash(git -C @HOME@/claude/neomacs/neomacs *)"
+        "Bash(git -C @HOME@/claude/_tools/dotfiles grep *)"
+        "Bash(git -C @HOME@/claude/*/neomoon grep *)"
+        "Bash(nix develop *)"
+        "Bash(nix eval *)"
+        "Bash(nix flake *)"
+        "Bash(nix path-info *)"
+      ];
       # Both editor slots follow her too, so she has a tab beside the Manager's
       screen.slots = {
         stable.roles = [
