@@ -1,0 +1,118 @@
+%YAML 1.2
+---
+# The published Just syntax uses what only Sublime Text has. A recipe is coloured as shell
+name: Just
+scope: source.just
+file_extensions: [just]
+
+contexts:
+  main:
+    - match: '^\s*#.*$'
+      scope: comment.line.number-sign.just
+    - match: '^[ \t]+(?=\S)'
+      push: scope:source.shell.bash
+      with_prototype:
+        # every line for itself: bat's shell syntax loses its place in some of them
+        - match: '$'
+          pop: true
+        - match: '\{\{'
+          scope: punctuation.section.interpolation.begin.just
+          push:
+            - match: '\}\}'
+              scope: punctuation.section.interpolation.end.just
+              pop: true
+            - include: expression
+    - match: '^(set|export|alias|import|mod|unexport)\b(\??)(?:\s+([\w-]+))?'
+      captures:
+        1: keyword.other.just
+        2: keyword.operator.just
+        3: variable.other.just
+      push: rest
+    - match: '^([\w-]+)\s*(:=)'
+      captures:
+        1: variable.other.just
+        2: keyword.operator.assignment.just
+      push: rest
+    - match: '^\['
+      push:
+        - meta_scope: meta.annotation.just
+        - match: '\]'
+          pop: true
+        - match: '[\w-]+'
+          scope: storage.modifier.just
+        - include: strings
+    - match: '^(@?)([\w-]+)'
+      captures:
+        1: keyword.operator.just
+        2: entity.name.function.just
+      push: parameters
+
+  # A recipe's parameters, then what it depends on
+  parameters:
+    - match: '$'
+      pop: true
+    - match: ':(?!=)'
+      scope: punctuation.separator.just
+      set:
+        - match: '$'
+          pop: true
+        - match: '#.*$'
+          scope: comment.line.number-sign.just
+        - match: '&&'
+          scope: keyword.operator.just
+        - include: strings
+        - match: '[\w-]+'
+          scope: variable.function.just
+    - include: strings
+    - match: '[+*$=]'
+      scope: keyword.operator.just
+    - match: '[\w-]+'
+      scope: variable.parameter.just
+
+  rest:
+    - match: '$'
+      pop: true
+    - match: '#.*$'
+      scope: comment.line.number-sign.just
+    - include: expression
+
+  expression:
+    - include: strings
+    - match: '\b(?:if|else|true|false)\b'
+      scope: keyword.control.just
+    - match: '[\w-]+(?=\()'
+      scope: support.function.just
+    - match: ':=|==|!=|=~|!~|&&|\|\||[+/]'
+      scope: keyword.operator.just
+    - match: '[A-Za-z_][\w-]*'
+      scope: variable.other.just
+
+  strings:
+    - match: '"""'
+      push:
+        - meta_scope: string.quoted.triple.just
+        - match: '"""'
+          pop: true
+        - include: escapes
+    - match: "'''"
+      push:
+        - meta_scope: string.quoted.triple.just
+        - match: "'''"
+          pop: true
+    - match: '"'
+      push:
+        - meta_scope: string.quoted.double.just
+        - match: '"'
+          pop: true
+        - include: escapes
+    - match: "'"
+      push:
+        - meta_scope: string.quoted.single.just
+        - match: "'"
+          pop: true
+    - match: '`[^`]*`'
+      scope: string.interpolated.just
+
+  escapes:
+    - match: '\\.'
+      scope: constant.character.escape.just

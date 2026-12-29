@@ -210,7 +210,21 @@ in
       hide just
     '';
 
-    programs.bat.enable = true;
+    programs.bat = {
+      enable = true;
+      # Languages bat lacks
+      syntaxes = {
+        nushell.src = ./bat/Nushell.sublime-syntax;
+        kdl.src = ./bat/KDL.sublime-syntax;
+        just.src = ./bat/Just.sublime-syntax;
+      };
+      # bat itself takes a justfile for a Makefile
+      config.map-syntax = [
+        "justfile:Just"
+        ".justfile:Just"
+        "*.justfile:Just"
+      ];
+    };
 
     programs.eza = {
       enable = true;

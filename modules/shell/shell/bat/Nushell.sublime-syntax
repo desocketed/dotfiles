@@ -1,0 +1,196 @@
+%YAML 1.2
+---
+# The published Nushell syntax colours little in bat: it uses what only Sublime Text has
+name: Nushell
+scope: source.nu
+file_extensions: [nu, nuon]
+first_line_match: '^#!.*\bnu\b'
+
+variables:
+  word: '[A-Za-z_][\w-]*'
+  keywords: '(?:if|else|match|for|in|while|loop|break|continue|return|try|catch|finally|do|let|mut|const|use|module|source|source-env|overlay|hide|export|export-env|def|extern|alias|where|not|and|or|xor|mod|bit-and|bit-or|bit-xor|bit-shl|bit-shr|has|not-has|not-in|like|not-like|starts-with|ends-with)'
+
+contexts:
+  main:
+    - include: definitions
+    - include: code
+
+  definitions:
+    - match: '\b((?:export\s+)?(?:def|extern))((?:\s+--[\w-]+)*)\s+("[^"]*"|''[^'']*''|{{word}})((?:\s+--[\w-]+)*)'
+      captures:
+        1: storage.type.function.nu
+        2: variable.parameter.nu
+        3: entity.name.function.nu
+        4: variable.parameter.nu
+      push:
+        - match: '\['
+          scope: punctuation.section.brackets.begin.nu
+          set: parameters
+        - match: '(?=\S)'
+          pop: true
+    - match: '\b((?:export\s+)?alias)\s+("[^"]*"|{{word}})'
+      captures:
+        1: storage.type.function.nu
+        2: entity.name.function.nu
+
+  # name: type = default, --flag (-f): type, ...rest
+  parameters:
+    - match: '\]'
+      scope: punctuation.section.brackets.end.nu
+      pop: true
+    - include: comments
+    - match: '(:)\s*({{word}}(?:<[^=\]]*>)?)'
+      captures:
+        1: punctuation.separator.nu
+        2: storage.type.nu
+    - match: '='
+      scope: keyword.operator.assignment.nu
+      push:
+        - match: '(?=[,\]\n])'
+          pop: true
+        - include: values
+        - match: '[^\s,\]\[{}()]+'
+          scope: string.unquoted.nu
+    - match: '(?:\.\.\.|--?)?{{word}}\??'
+      scope: variable.parameter.nu
+
+  code:
+    - include: comments
+    - match: '\{'
+      scope: punctuation.section.block.begin.nu
+      push: block
+    - match: '\('
+      scope: punctuation.section.group.begin.nu
+      push: group
+    # the first word of a line or of a pipeline's stage is a command
+    - match: '(?:^\s*|(\|)\s*|(;)\s*)(?!{{keywords}}\b(?!-))({{word}})(?=[\s;)}|]|$)(?!\s*=[^=~])'
+      captures:
+        1: keyword.operator.pipe.nu
+        2: punctuation.terminator.nu
+        3: support.function.nu
+    - match: '\b(let|mut|const)\s+(\$?{{word}})'
+      captures:
+        1: keyword.other.nu
+        2: variable.other.nu
+    - match: '(?<![\w.$-]){{keywords}}(?![\w-]|\s*:)'
+      scope: keyword.control.nu
+    - include: values
+
+  block:
+    - match: '\}'
+      scope: punctuation.section.block.end.nu
+      pop: true
+    - match: '(?<=\{)\s*(\|)'
+      captures:
+        1: punctuation.definition.parameters.begin.nu
+      push:
+        - match: '\|'
+          scope: punctuation.definition.parameters.end.nu
+          pop: true
+        - match: '(:)\s*({{word}})'
+          captures:
+            1: punctuation.separator.nu
+            2: storage.type.nu
+        - match: '{{word}}\??'
+          scope: variable.parameter.nu
+    - match: '(?<=\{)\s*(?!{{keywords}}\b(?!-))({{word}})(?=[\s;}|]|$)(?!\s*:)'
+      captures:
+        1: support.function.nu
+    - match: '("[^"]*"|''[^'']*''|{{word}})(:)(?=\s|$)'
+      captures:
+        1: variable.other.member.nu
+        2: punctuation.separator.nu
+    - include: main
+
+  group:
+    - match: '\)'
+      scope: punctuation.section.group.end.nu
+      pop: true
+    - match: '(?<=\()\s*(?!{{keywords}}\b(?!-))({{word}})(?=[\s;)|]|$)'
+      captures:
+        1: support.function.nu
+    - include: main
+
+  list:
+    - match: '\]'
+      scope: punctuation.section.brackets.end.nu
+      pop: true
+    - include: comments
+    - match: '\{'
+      scope: punctuation.section.block.begin.nu
+      push: block
+    - match: '\('
+      scope: punctuation.section.group.begin.nu
+      push: group
+    - include: values
+
+  comments:
+    - match: '(?:^|(?<=[\s\[{(;,]))#.*$'
+      scope: comment.line.number-sign.nu
+
+  values:
+    - include: strings
+    - match: '\['
+      scope: punctuation.section.brackets.begin.nu
+      push: list
+    - match: '\$(?:{{word}}|\B)'
+      scope: variable.other.nu
+    - match: '\^(?:{{word}}|(?=["''$(`]))'
+      scope: variable.function.nu
+    - match: '(?<=[\s\[({,|])--?[A-Za-z][\w-]*'
+      scope: variable.parameter.nu
+    - match: '(?<![\w.-])(?:true|false|null)(?![\w-])'
+      scope: constant.language.nu
+    - match: '(?<![\w./-])-?(?:0x[0-9a-fA-F_]+|0b[01_]+|0o[0-7_]+|\d{4}-\d\d-\d\d(?:T[\d:.+-]+Z?)?|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?(?:ns|us|µs|ms|sec|min|hr|day|wk|[kKmMgGtTpP]?i?[bB])?)(?![\w/-])'
+      scope: constant.numeric.nu
+    - match: '\.\.[.<=]?|[=!]~|[=!<>]=|\+\+=?|\*\*|//|(?:o\+e|out\+err|e\+o|err\+out|o|e|out|err)>>?\|?|(?<=\s)[+*/<>=-]=?(?=\s)|=>'
+      scope: keyword.operator.nu
+    - match: '\|'
+      scope: keyword.operator.pipe.nu
+    # the rest of a word, so that a part of it is not taken for something else
+    - match: '{{word}}'
+
+  strings:
+    - match: "r(#+)'"
+      push:
+        - meta_scope: string.quoted.other.raw.nu
+        - match: "'\\1"
+          pop: true
+    - match: '\$"'
+      push:
+        - meta_scope: string.quoted.double.nu
+        - match: '"'
+          pop: true
+        - include: escapes
+        - include: interpolation
+    - match: "\\$'"
+      push:
+        - meta_scope: string.quoted.single.nu
+        - match: "'"
+          pop: true
+        - include: interpolation
+    - match: '"'
+      push:
+        - meta_scope: string.quoted.double.nu
+        - match: '"'
+          pop: true
+        - include: escapes
+    - match: "'"
+      push:
+        - meta_scope: string.quoted.single.nu
+        - match: "'"
+          pop: true
+    - match: '`[^`]*`'
+      scope: string.quoted.other.nu
+
+  interpolation:
+    - match: '\('
+      scope: punctuation.section.interpolation.begin.nu
+      push:
+        - clear_scopes: 1
+        - meta_scope: meta.interpolation.nu
+        - include: group
+
+  escapes:
+    - match: '\\(?:u\{[0-9a-fA-F]+\}|.)'
+      scope: constant.character.escape.nu

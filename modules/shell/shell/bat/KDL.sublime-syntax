@@ -1,0 +1,88 @@
+%YAML 1.2
+---
+# The published KDL syntaxes use what only Sublime Text has
+name: KDL
+scope: source.kdl
+file_extensions: [kdl]
+
+contexts:
+  main:
+    - include: comments
+    - match: '(\()([^()\s]+)(\))'
+      scope: storage.type.kdl
+    - match: '[{};]'
+      scope: punctuation.section.block.kdl
+    - match: '(?=\S)'
+      push: node
+
+  # A node's name, then what follows it on its line
+  node:
+    - meta_content_scope: meta.node.kdl
+    - match: '"(?:[^"\\]|\\.)*"|[^\s{}();="\\/]+'
+      scope: entity.name.tag.kdl
+      set: arguments
+    - match: ''
+      set: arguments
+
+  arguments:
+    - match: '(?=[{};])|$'
+      pop: true
+    - match: '\\\s*(?=//|$)'
+      scope: punctuation.separator.continuation.kdl
+      push:
+        - match: '^'
+          pop: true
+        - include: comments
+    - include: comments
+    - match: '\([^()\s]+\)'
+      scope: storage.type.kdl
+    - match: '("(?:[^"\\]|\\.)*"|[^\s{}();="\\/#]+)(=)'
+      captures:
+        1: variable.parameter.kdl
+        2: keyword.operator.assignment.kdl
+    - include: values
+    - match: '/'
+
+  comments:
+    - match: '//.*$'
+      scope: comment.line.double-slash.kdl
+    - match: '/-'
+      scope: comment.block.kdl
+    - match: '/\*'
+      push: block_comment
+
+  block_comment:
+    - meta_scope: comment.block.kdl
+    - match: '/\*'
+      push: block_comment
+    - match: '\*/'
+      pop: true
+
+  values:
+    - match: '#?(?:true|false|null|inf|-inf|nan)\b'
+      scope: constant.language.kdl
+    - match: '[+-]?(?:0x[0-9a-fA-F_]+|0o[0-7_]+|0b[01_]+|[0-9][0-9_]*(?:\.[0-9_]+)?(?:[eE][+-]?[0-9_]+)?)(?![^\s{}();=])'
+      scope: constant.numeric.kdl
+    - match: '(?:r|#)(#*)"'
+      push:
+        - meta_scope: string.quoted.other.raw.kdl
+        - match: '"#*'
+          pop: true
+    - match: '"""'
+      push:
+        - meta_scope: string.quoted.triple.kdl
+        - match: '"""'
+          pop: true
+        - include: escapes
+    - match: '"'
+      push:
+        - meta_scope: string.quoted.double.kdl
+        - match: '"'
+          pop: true
+        - include: escapes
+    - match: '[^\s{}();="\\/]+'
+      scope: string.unquoted.kdl
+
+  escapes:
+    - match: '\\(?:u\{[0-9a-fA-F]+\}|.)'
+      scope: constant.character.escape.kdl
