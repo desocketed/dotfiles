@@ -170,7 +170,7 @@ in
         "Bash(nix flake *)"
         "Bash(nix path-info *)"
         "mcp__plugin_neomoon_git__git_worktree"
-        # Its own clones for 2.0, whose commits reach main only by neomoon-approve (the user, 2026-12-29)
+        # Its workspaces for 2.0
         "Edit(/@HOME@/claude/operator/**)"
         "Bash(git -C @HOME@/claude/operator/* add *)"
         "Bash(git -C @HOME@/claude/operator/* commit *)"
