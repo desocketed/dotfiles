@@ -171,15 +171,24 @@ in
         "Bash(nix path-info *)"
         "mcp__plugin_neomoon_git__git_worktree"
       ];
-      # Both editor slots follow her too, so she has a tab beside the Manager's
+      # A session run by Neomoon 2.0, to try it before the Operator moves there: made and started by
+      # core/neomoon/sandbox/trial.py of the launcher
+      roleSettings.trial = {
+        name = "Trial";
+        status = "active";
+        session.v2 = true;
+      };
+      # Both editor slots follow these, so each has a tab beside the Manager's
       screen.slots = {
         stable.roles = [
           "manager"
           "mechanic"
+          "trial"
         ];
         dev.roles = [
           "manager"
           "mechanic"
+          "trial"
         ];
       };
       # /dev/dri in the containers: Neomacs draws on the GPU instead of in software
