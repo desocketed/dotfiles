@@ -182,6 +182,8 @@ in
         status = "active";
         session.v2 = true;
       };
+      # The Operator's session is run by 2.0 too (`trial.py mechanic`); its container keeps the watchers
+      roleSettings.mechanic.session.v2 = true;
       # Both editor slots follow these, so each has a tab beside the Manager's
       screen.slots = {
         stable.roles = [
