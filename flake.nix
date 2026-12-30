@@ -37,7 +37,7 @@
     # Tally's fork (local patches: 40 shader uniform slots, GC fixes), pinned to
     # the desktop's build; every bump is a Rust build, cached by CI
     neomacs = {
-      url = "github:dsktd/neomacs/184f11ffd04d96d36cdfa3114785cb23eb7df81d";
+      url = "github:dsktd/neomacs/4abd3115251b4d7c845093f4be621fb1d3de008f";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };

@@ -337,17 +337,17 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1798152043,
-        "narHash": "sha256-JM7oj3zm8F+KY1O5njKo7rlbjwAXkoIytqDSpknFXQQ=",
+        "lastModified": 1798603119,
+        "narHash": "sha256-4uRo7e6YNtthAeY/F8QuE8jhIe+e2GDLZBmatAcncJc=",
         "owner": "dsktd",
         "repo": "neomacs",
-        "rev": "184f11ffd04d96d36cdfa3114785cb23eb7df81d",
+        "rev": "4abd3115251b4d7c845093f4be621fb1d3de008f",
         "type": "github"
       },
       "original": {
         "owner": "dsktd",
         "repo": "neomacs",
-        "rev": "184f11ffd04d96d36cdfa3114785cb23eb7df81d",
+        "rev": "4abd3115251b4d7c845093f4be621fb1d3de008f",
         "type": "github"
       }
     },
