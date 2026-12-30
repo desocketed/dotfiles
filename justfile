@@ -15,17 +15,21 @@ _list:
 # Switch this user's setup (home-manager), no root
 home: _selected
     #!/bin/sh
-    # The local Neomoon goes into the lock file of a copy: overridden on this one, Nix warns at every
-    # step that it does not save that
+    # The local Neomoon and Neomacs go into the lock file of a copy: overridden on this one, Nix warns
+    # at every step that it does not save that
     set -eu
-    neomoon=
+    neomoon= neomacs=
     case '{{profile}}' in
         bolttop | bolttop-rescue | rivettop) neomoon=$('{{just_executable()}}' --justfile '{{justfile()}}' _neomoon) ;;
     esac
+    case '{{profile}}' in
+        bolttop | bolttop-rescue) neomacs=$('{{just_executable()}}' --justfile '{{justfile()}}' _neomacs) ;;
+    esac
     copy=$(mktemp -d); trap 'rm -r "$copy"' EXIT
     cp -r --reflink=auto '{{dir}}/.' "$copy"; rm -rf "$copy/.git"
-    if [ -n "$neomoon" ]; then
-        {{with_git}} {{nix}} flake lock "path:$copy" --override-input neomoon "$neomoon" 2> "$copy/log" || { cat "$copy/log" >&2; exit 1; }
+    set -- ${neomoon:+--override-input neomoon "$neomoon"} ${neomacs:+--override-input neomacs "$neomacs"}
+    if [ $# -gt 0 ]; then
+        {{with_git}} {{nix}} flake lock "path:$copy" "$@" 2> "$copy/log" || { cat "$copy/log" >&2; exit 1; }
         rm "$copy/log"
     fi
     {{nh}} home switch "path:$copy" -c {{profile}}
@@ -162,16 +166,22 @@ profile name:
 _selected:
     @[ -n '{{profile}}' ] || { echo "which machine is this? just profile rivettop (or bolttop, bolttop-rescue, work)" >&2; exit 1; }
 
-# The machines Neomoon is developed on run the local repository's main, not the published pin: its
-# flake reference, or nothing (and a line saying so) where there is no local repository. Never
-# nothing without saying so: the published one may not build these profiles
-_neomoon:
+# The machines Neomoon is developed on run the local repository's main, not the published pin
+_neomoon: (_local "claude/.bare/neomoon.git" "main")
+
+# The desktop runs our Neomacs from its checkout, where the branch neomoon is the last tested build;
+# the pin on GitHub, which the other machines build, follows when that is pushed
+_neomacs: (_local "claude/neomacs/neomacs" "neomoon")
+
+# The flake reference of a branch of a local repository, or nothing (and a line saying so) where there
+# is none. Never nothing without saying so: the published one may not build these profiles
+_local repo branch:
     #!/bin/sh
     set -eu
-    bare=$HOME/claude/.bare/neomoon.git
-    if [ ! -e "$bare" ]; then
-        echo "no local Neomoon at $bare: using the published pin of flake.lock" >&2
+    repo=$HOME/{{repo}}
+    if [ ! -e "$repo" ]; then
+        echo "no local repository at $repo: using the published pin of flake.lock" >&2
         exit 0
     fi
-    rev=$({{with_git}} git -C "$bare" rev-parse --verify main) || { echo "cannot read main of $bare" >&2; exit 1; }
-    echo "git+file://$bare?ref=main&rev=$rev"
+    rev=$({{with_git}} git -C "$repo" rev-parse --verify {{branch}}) || { echo "cannot read {{branch}} of $repo" >&2; exit 1; }
+    echo "git+file://$repo?ref={{branch}}&rev=$rev"
