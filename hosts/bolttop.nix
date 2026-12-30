@@ -184,6 +184,29 @@ in
       };
       # The Operator's session is run by 2.0 too (`trial.py mechanic`); its container keeps the watchers
       roleSettings.mechanic.session.v2 = true;
+      # And the Manager's (`trial.py manager`); its container keeps the services
+      roleSettings.manager.session.v2 = true;
+      # What its sandbox has for WoW (the user, 2026-12-30): both projects, installing our add-ons, the saves and logs
+      roleSettings.manager.session.folders =
+        let
+          game = "~/Games/battlenet/drive_c/Program Files (x86)/World of Warcraft/_forever_";
+        in
+        [
+          {
+            path = "~/claude/wow-route";
+            mode = "rw";
+          }
+          {
+            path = "~/claude/wow-mcp";
+            mode = "rw";
+          }
+          {
+            path = "${game}/Interface/AddOns";
+            mode = "rw";
+          }
+          { path = "${game}/WTF/Account"; }
+          { path = "${game}/Logs"; }
+        ];
       # Both editor slots follow these, so each has a tab beside the Manager's
       screen.slots = {
         stable.roles = [
