@@ -13,7 +13,7 @@ _list:
     @just --justfile '{{justfile()}}' --list --unsorted
 
 # Switch this user's setup (home-manager), no root
-home: _selected
+home: _selected _committed
     #!/bin/sh
     # The local Neomoon and Neomacs go into the lock file of a copy: overridden on this one, Nix warns
     # at every step that it does not save that
@@ -35,7 +35,7 @@ home: _selected
     {{nh}} home switch "path:$copy" -c {{profile}}
 
 # Switch the NixOS system: shows what changes and asks first; without a change it says so
-system: _selected
+system: _selected _committed
     #!/bin/sh
     # nh prints its summary and asks even when the built system is the one that runs
     set -eu
@@ -46,9 +46,7 @@ system: _selected
     cp -r --reflink=auto '{{dir}}/.' "$dir/flake"
     rm -rf "$dir/flake/.git" "$dir/flake/.revision"
     if [ -e '{{dir}}/.git' ]; then
-        revision=$({{with_git}} git -C '{{dir}}' rev-parse HEAD)
-        changes=$({{with_git}} git -C '{{dir}}' status --porcelain)
-        echo "$revision${changes:+-dirty}" > "$dir/flake/.revision"
+        {{with_git}} git -C '{{dir}}' rev-parse HEAD > "$dir/flake/.revision"
     fi
     {{nh}} os build "path:$dir/flake" -H {{profile}} --diff never -o "$dir/system"
     new=$(readlink -f "$dir/system")
@@ -165,6 +163,14 @@ profile name:
 
 _selected:
     @[ -n '{{profile}}' ] || { echo "which machine is this? just profile rivettop (or bolttop, bolttop-rescue, work)" >&2; exit 1; }
+
+# A switch is always to a commit. Without .git (the checkout of a first login) there is nothing to ask
+_committed:
+    #!/bin/sh
+    set -eu
+    [ -e '{{dir}}/.git' ] || exit 0
+    changes=$({{with_git}} git -C '{{dir}}' status --short)
+    [ -z "$changes" ] || { printf 'not committed yet, nothing was switched:\n%s\n' "$changes" >&2; exit 1; }
 
 # The machines Neomoon is developed on run the local repository's main, not the published pin
 _neomoon: (_local "claude/.bare/neomoon.git" "main")
