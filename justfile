@@ -25,6 +25,10 @@ home: _selected _committed
     case '{{profile}}' in
         bolttop | bolttop-rescue) neomacs=$('{{just_executable()}}' --justfile '{{justfile()}}' _neomacs) ;;
     esac
+    # Where Neomoon 2.0 runs, its sessions get the same commit, before the switch: a role that restarts needs it
+    if [ -n "$neomoon" ] && [ -d "$HOME/.local/state/neomoon-v2/generations/roots" ]; then
+        neomoon-v2-add "$HOME/claude/_tools/neomoon" "${neomoon##*rev=}"
+    fi
     copy=$(mktemp -d); trap 'rm -r "$copy"' EXIT
     cp -r --reflink=auto '{{dir}}/.' "$copy"; rm -rf "$copy/.git"
     set -- ${neomoon:+--override-input neomoon "$neomoon"} ${neomacs:+--override-input neomacs "$neomacs"}
