@@ -214,6 +214,8 @@ in
           }
           { path = "${game}/WTF/Account"; }
           { path = "${game}/Logs"; }
+          # What the user leaves for Claude to read (the user, 2026-12-31)
+          { path = "~/claude/.dropbox"; }
         ];
       # Both editor slots follow these, so each has a tab beside the Manager's
       screen.slots = {
