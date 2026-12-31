@@ -117,6 +117,8 @@ in
       syncthing.enable = true;
       tv-login.enable = true;
       wayland.enable = true;
+      # The sync text copied in WoW goes to the route planner by itself
+      wow-sync.enable = true;
       zen.enable = true;
 
       dev.enable = true;

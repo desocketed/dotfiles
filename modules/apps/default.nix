@@ -11,6 +11,7 @@
     ./claude-snap
     ./neomoon-remote
     ./penpot
+    ./wow-sync
     ./zen
   ];
 }
