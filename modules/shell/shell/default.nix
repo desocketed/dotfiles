@@ -26,6 +26,18 @@ let
     up = "$HOME/sh/update.sh";
     ipython3 = "ipython3 --no-confirm-exit";
   };
+
+  # `nix# ripgrep jq`: a shell with these packages of nixpkgs. A program, as Nushell allows no # in
+  # the name of a command of its own
+  nixShell = pkgs.writeTextFile {
+    name = "nix-shell-nixpkgs";
+    destination = "/bin/nix#";
+    executable = true;
+    text = ''
+      #!${pkgs.runtimeShell}
+      exec nix shell "''${@/#/nixpkgs#}"
+    '';
+  };
 in
 {
   options.modules.shell.enable = lib.mkEnableOption "shell (zsh/nushell) and gpg-agent config";
@@ -42,6 +54,7 @@ in
       agkozak-zsh-prompt
       gcr_4
       nufmt
+      nixShell
     ];
 
     programs.fzf.enable = true;
@@ -145,8 +158,6 @@ in
         $env.PROMPT_COMMAND_RIGHT = ""
         # Go to the project Emacs shows
         def --env ecd [] { cd (emacs-dir | str trim) }
-        # A shell with these packages of nixpkgs: ns ripgrep jq
-        def ns [...packages: string] { ^nix shell ...($packages | each {|p| $"nixpkgs#($p)" }) }
       '';
 
       settings = {
