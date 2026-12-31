@@ -1,0 +1,17 @@
+// Bolt's part of the niri configuration (needs niri 26.12)
+// Games: the mouse stays in the focused one; a key that moves the focus lets it out, and so does holding Mod
+window-rule {
+  match app-id="^gamescope$"
+  match app-id="^steam_app_"
+  match app-id=r#"(?i)^wow.*\.exe$"#
+  grab-mouse-when-focused true
+}
+// While Mod is held in a game this file is there and undoes the rule above. It has to come after it. The app ids are
+// asked for again, or every Mod key would reload the configuration; the lock keeps a quick tap in order
+include optional=true "~/.cache/niri-mouse-free.kdl"
+binds {
+  Mod pass-through=true {
+    press { spawn-sh r#"exec 9>~/.cache/niri-mouse-free.lock; flock 9; niri msg focused-window | grep -qiE 'App ID: "(gamescope"|steam_app_|wow.*\.exe")' || exit 0; echo 'window-rule { grab-mouse-when-focused false; }' >~/.cache/niri-mouse-free.kdl; niri msg action load-config-file"#; }
+    release { spawn-sh r#"exec 9>~/.cache/niri-mouse-free.lock; flock 9; [ -e ~/.cache/niri-mouse-free.kdl ] || exit 0; rm ~/.cache/niri-mouse-free.kdl; niri msg action load-config-file"#; }
+  }
+}
