@@ -27,17 +27,19 @@ let
     ipython3 = "ipython3 --no-confirm-exit";
   };
 
-  # `nix# ripgrep jq`: a shell with these packages of nixpkgs. A program, as Nushell allows no # in
-  # the name of a command of its own
-  nixShell = pkgs.writeTextFile {
-    name = "nix-shell-nixpkgs";
-    destination = "/bin/nix#";
-    executable = true;
-    text = ''
-      #!${pkgs.runtimeShell}
-      exec nix shell "''${@/#/nixpkgs#}"
-    '';
-  };
+  # `nix# ripgrep jq` is a shell with these packages of nixpkgs, `run# cowsay hello` runs one of them.
+  # Programs, as Nushell allows no # in the name of a command of its own
+  hashCommand =
+    name: command:
+    pkgs.writeTextFile {
+      name = "${name}-nixpkgs";
+      destination = "/bin/${name}#";
+      executable = true;
+      text = ''
+        #!${pkgs.runtimeShell}
+        ${command}
+      '';
+    };
 in
 {
   options.modules.shell.enable = lib.mkEnableOption "shell (zsh/nushell) and gpg-agent config";
@@ -54,7 +56,8 @@ in
       agkozak-zsh-prompt
       gcr_4
       nufmt
-      nixShell
+      (hashCommand "nix" ''exec nix shell "''${@/#/nixpkgs#}"'')
+      (hashCommand "run" ''exec nix run "nixpkgs#''${1:?which package?}" -- "''${@:2}"'')
     ];
 
     programs.fzf.enable = true;
