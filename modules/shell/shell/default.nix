@@ -145,6 +145,8 @@ in
         $env.PROMPT_COMMAND_RIGHT = ""
         # Go to the project Emacs shows
         def --env ecd [] { cd (emacs-dir | str trim) }
+        # A shell with these packages of nixpkgs: ns ripgrep jq
+        def ns [...packages: string] { ^nix shell ...($packages | each {|p| $"nixpkgs#($p)" }) }
       '';
 
       settings = {
