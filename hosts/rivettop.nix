@@ -130,6 +130,13 @@ in
     # services without its session, which goes on where it ended once this line is gone
     manager = false;
     roles = [ "mechanic" ];
+    # Its sandbox may install our WoW add-ons, and has nothing else of the game (the user, 2026-12-31)
+    roleSettings.mechanic.session.folders = [
+      {
+        path = "~/Games/battlenet/drive_c/Program Files (x86)/World of Warcraft/_forever_/Interface/AddOns";
+        mode = "rw";
+      }
+    ];
     # Both editor slots follow her too, so she has a tab beside the Manager's
     screen.slots = {
       stable.roles = [
