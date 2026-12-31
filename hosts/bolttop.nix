@@ -142,6 +142,13 @@ in
       pkgs.python3Minimal # Missing dependency of neomoon
     ];
 
+    # What was put here or changed longer ago than this is deleted; systemd looks daily (the user,
+    # 2026-12-31). Reading a file does not keep it, as the disk is mounted noatime. %h is the home
+    systemd.user.tmpfiles.rules = [
+      "d %h/claude/.dropbox - - - 14d"
+      "d %h/Downloads - - - 30d"
+    ];
+
     services.podman.enable = true; # Missing dependency of neomoon
     programs.neomoon = {
       enable = true;
