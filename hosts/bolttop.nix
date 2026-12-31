@@ -186,7 +186,9 @@ in
       roleSettings.mechanic.session.v2 = true;
       # And the Manager's (`trial.py manager`); its container keeps the services
       roleSettings.manager.session.v2 = true;
-      # What its sandbox has for WoW (the user, 2026-12-30): both projects, installing our add-ons, the saves and logs
+      # The one service of its container that it may restart from there (the user, 2026-12-31)
+      roleServices = [ "wow-live" ];
+      # What its sandbox has for WoW (the user, 2026-12-30 and 31): the projects, installing our add-ons, the saves and logs
       roleSettings.manager.session.folders =
         let
           game = "~/Games/battlenet/drive_c/Program Files (x86)/World of Warcraft/_forever_";
@@ -198,6 +200,10 @@ in
           }
           {
             path = "~/claude/wow-mcp";
+            mode = "rw";
+          }
+          {
+            path = "~/claude/wow-nav";
             mode = "rw";
           }
           {
