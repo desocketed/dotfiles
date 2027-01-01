@@ -12,16 +12,16 @@ nh := with_git + " nh"
 _list:
     @just --justfile '{{justfile()}}' --list --unsorted
 
-# Switch this user's setup (home-manager), no root
-home: _selected _committed
+# Switch this user's setup (home-manager), no root. It takes in first what was committed on the other computers
+home: _selected _committed _others
     #!/bin/sh
     set -eu
     dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
     '{{just_executable()}}' --justfile '{{justfile()}}' _copy "$dir/flake"
     {{nh}} home switch "path:$dir/flake" -c {{profile}}
 
-# Switch the NixOS system: shows what changes and asks first; without a change it says so
-system: _selected _committed
+# Switch the NixOS system: takes in the other computers' commits, shows what changes and asks first
+system: _selected _committed _others
     #!/bin/sh
     # nh prints its summary and asks even when the built system is the one that runs
     set -eu
@@ -174,3 +174,23 @@ _committed:
     [ -e '{{dir}}/.git' ] || exit 0
     changes=$({{with_git}} git -C '{{dir}}' status --short)
     [ -z "$changes" ] || { printf 'not committed yet, nothing was switched:\n%s\n' "$changes" >&2; exit 1; }
+
+# Merge what was committed here on the other computers, as Neomoon's link between them brought it (its
+# docs/host-commits.md). Changes that do not fit together are left as they were, and nothing is switched
+_others:
+    #!/bin/sh
+    set -eu
+    link=$HOME/claude/.services/host-commits/hosts.git
+    [ -e '{{dir}}/.git' ] && [ -d "$link" ] || exit 0
+    git() { {{with_git}} git -C '{{dir}}' "$@"; }
+    git fetch --quiet --prune --no-write-fetch-head "$link" '+refs/dotfiles/*:refs/hosts/*'
+    for ref in $(git for-each-ref --format='%(refname)' refs/hosts); do
+        ! git merge-base --is-ancestor "$ref" HEAD || continue
+        echo "New from ${ref#refs/hosts/}:"
+        git log --oneline --no-decorate --no-merges "HEAD..$ref"
+        git merge --quiet --no-edit "$ref" && continue
+        files=$(git diff --name-only --diff-filter=U)
+        git merge --abort
+        printf 'its changes and the ones here do not fit together: nothing was merged or switched\n%s\n' "$files" >&2
+        exit 1
+    done

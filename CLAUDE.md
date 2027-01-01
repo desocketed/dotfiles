@@ -29,6 +29,7 @@ NixOS and home-manager setups of three machines. `just` alone lists the recipes;
 
 ## The user runs these on the host
 
+- `just home` and `just system` first merge what was committed on the other computers; where that does not fit they stop.
 - `just home`: this user's setup. Every version in it, Neomoon's and Neomacs's too, is the one that `flake.lock` names.
 - `just system`: NixOS. It shows the changes and asks first.
 - `just sync`: takes in what others pushed, rebases and pushes.
