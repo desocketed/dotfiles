@@ -12,31 +12,45 @@ nh := with_git + " nh"
 _list:
     @just --justfile '{{justfile()}}' --list --unsorted
 
-# Switch this user's setup (home-manager), no root
-home: _selected _committed
+# Switch this user's setup (home-manager), no root. `just take` names the Neomoon, else it is the local one
+home neomoon='': _selected _committed
     #!/bin/sh
-    # The local Neomoon and Neomacs go into the lock file of a copy: overridden on this one, Nix warns
-    # at every step that it does not save that
     set -eu
-    neomoon= neomacs=
+    neomoon='{{neomoon}}'
     case '{{profile}}' in
-        bolttop | bolttop-rescue | rivettop) neomoon=$('{{just_executable()}}' --justfile '{{justfile()}}' _neomoon) ;;
-    esac
-    case '{{profile}}' in
-        bolttop | bolttop-rescue) neomacs=$('{{just_executable()}}' --justfile '{{justfile()}}' _neomacs) ;;
+        bolttop | bolttop-rescue | rivettop)
+            [ -n "$neomoon" ] || neomoon=$('{{just_executable()}}' --justfile '{{justfile()}}' _neomoon) ;;
     esac
     # Where Neomoon 2.0 runs, its sessions get the same commit, before the switch: a role that restarts needs it
     if [ -n "$neomoon" ] && [ -d "$HOME/.local/state/neomoon-v2/generations/roots" ]; then
-        neomoon-v2-add "$HOME/claude/_tools/neomoon" "${neomoon##*rev=}"
+        repo=${neomoon#git+file://}
+        neomoon-v2-add "${repo%%\?*}" "${neomoon##*rev=}"
     fi
-    copy=$(mktemp -d); trap 'rm -r "$copy"' EXIT
-    cp -r --reflink=auto '{{dir}}/.' "$copy"; rm -rf "$copy/.git"
+    copy=$(mktemp -d); trap 'rm -rf "$copy"' EXIT
+    '{{just_executable()}}' --justfile '{{justfile()}}' _home-flake "$copy/flake" "$neomoon"
+    {{nh}} home switch "path:$copy/flake" -c {{profile}}
+
+# What `just home` builds: a copy of this checkout at TO, with the Neomoon named and, on bolttop, the local Neomacs
+_home-flake to neomoon:
+    #!/bin/sh
+    set -eu
+    neomacs=
+    case '{{profile}}' in
+        bolttop | bolttop-rescue) neomacs=$('{{just_executable()}}' --justfile '{{justfile()}}' _neomacs) ;;
+    esac
+    cp -r --reflink=auto '{{dir}}/.' '{{to}}'; rm -rf '{{to}}/.git'
+    '{{just_executable()}}' --justfile '{{justfile()}}' _lock '{{to}}' '{{neomoon}}' "$neomacs"
+
+# Put a Neomoon and a Neomacs, where they are named, into the lock file of the copy COPY: overridden on
+# this checkout's, Nix warns at every step that it does not save that
+_lock copy neomoon neomacs:
+    #!/bin/sh
+    set -eu
+    neomoon='{{neomoon}}' neomacs='{{neomacs}}'
     set -- ${neomoon:+--override-input neomoon "$neomoon"} ${neomacs:+--override-input neomacs "$neomacs"}
-    if [ $# -gt 0 ]; then
-        {{with_git}} {{nix}} flake lock "path:$copy" "$@" 2> "$copy/log" || { cat "$copy/log" >&2; exit 1; }
-        rm "$copy/log"
-    fi
-    {{nh}} home switch "path:$copy" -c {{profile}}
+    [ $# -gt 0 ] || exit 0
+    log=$(mktemp); trap 'rm "$log"' EXIT
+    {{with_git}} {{nix}} flake lock 'path:{{copy}}' "$@" 2> "$log" || { cat "$log" >&2; exit 1; }
 
 # Switch the NixOS system: shows what changes and asks first; without a change it says so
 system: _selected _committed
@@ -45,13 +59,7 @@ system: _selected _committed
     set -eu
     dir=$(mktemp -d)
     trap 'rm -rf "$dir"' EXIT
-    # A path: flake has no commit: the copy that is built carries it (hosts/nixos-generations.nix).
-    # Without .git (the checkout of a first login) the system says "unknown"
-    cp -r --reflink=auto '{{dir}}/.' "$dir/flake"
-    rm -rf "$dir/flake/.git" "$dir/flake/.revision"
-    if [ -e '{{dir}}/.git' ]; then
-        {{with_git}} git -C '{{dir}}' rev-parse HEAD > "$dir/flake/.revision"
-    fi
+    '{{just_executable()}}' --justfile '{{justfile()}}' _system-flake "$dir/flake"
     {{nh}} os build "path:$dir/flake" -H {{profile}} --diff never -o "$dir/system"
     new=$(readlink -f "$dir/system")
     # A profile made for another disk (bolttop on the rescue disk, or the other way round) would
@@ -80,6 +88,17 @@ system: _selected _committed
         echo "the root moves to the subvolume $subvol: this system starts with the next reboot"
     fi
     {{nh}} os "$verb" "path:$dir/flake" -H {{profile}} --ask
+
+# What `just system` builds: a copy of this checkout at TO. A path: flake has no commit, so the copy carries
+# it (hosts/nixos-generations.nix). Without .git (the checkout of a first login) the system says "unknown"
+_system-flake to:
+    #!/bin/sh
+    set -eu
+    cp -r --reflink=auto '{{dir}}/.' '{{to}}'
+    rm -rf '{{to}}/.git' '{{to}}/.revision'
+    if [ -e '{{dir}}/.git' ]; then
+        {{with_git}} git -C '{{dir}}' rev-parse HEAD > '{{to}}/.revision'
+    fi
 
 # What exactly the last system switch changed: packages, then every file under /etc line by line
 changes:
