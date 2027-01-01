@@ -29,13 +29,9 @@ NixOS and home-manager setups of three machines. `just` alone lists the recipes;
 
 ## The user runs these on the host
 
-- `just home`: this user's setup. On bolttop and rivettop it takes Neomoon from the local repository's `main`, on bolttop
-  Neomacs from its checkout too.
+- `just home`: this user's setup. Every version in it, Neomoon's and Neomacs's too, is the one that `flake.lock` names.
 - `just system`: NixOS. It shows the changes and asks first.
-- `just ready` on bolttop, after both: builds rivettop's profiles too, with stubs for its `local.nix`, and leaves a mark with
-  the commits. `just take` on rivettop: fetches the mark and the builds from bolttop, shows what is new, asks, and switches
-  home and system to it. Nothing goes over GitHub. A checkout with commits of its own is refused: `just sync` first. Both are
-  `hosts/ready.nu`, tested by `nu hosts/ready-test.nu`.
 - `just sync`: takes in what others pushed, rebases and pushes.
-- `just update [<input>]`: moves the inputs. `just changes`, `just generations` and `just clean`: what the last system switch
+- `just update [<input>]`: moves the inputs; Neomoon to the last commit that passed its test machine, where its repository
+  is. `just changes`, `just generations` and `just clean`: what the last system switch
   changed, how each generation did, and removing old ones.

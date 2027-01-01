@@ -120,8 +120,7 @@ in
       self = "rivettop";
     };
     enable = true;
-    # Built from the local repository's main by `just home`, like the desktop: the host service
-    # runs from the store and follows no published pin (a local commit is not on GitHub; fromStore
+    # The host service runs from the store, the commit that flake.lock names, like the desktop's (fromStore
     # also turns auto-follow off)
     fromStore = true;
     reportRepo = "dsktd/homun-inbox";

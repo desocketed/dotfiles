@@ -85,9 +85,7 @@ let
     echo "Now the home setup (${profile}). This can take many minutes."
     # What the setup links into (the niri binds, the Doom config) has to be there: where the checkout
     # does not exist yet, these sources are put there
-    # Evaluated with the Neomoon `just home` takes: the published pin may not know the profile's options
-    neomoon=$(just --justfile "$copy/justfile" _neomoon)
-    dir=$(nix eval --raw --no-write-lock-file ''${neomoon:+--override-input neomoon "$neomoon"} \
+    dir=$(nix eval --raw --no-write-lock-file \
       "path:$copy#homeConfigurations.${profile}.config.modules.dotfiles.dir")
     if [ ! -e "$dir" ]; then
       mkdir -p "$(dirname "$dir")"

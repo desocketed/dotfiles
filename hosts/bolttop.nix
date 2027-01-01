@@ -154,7 +154,7 @@ in
     services.podman.enable = true; # Missing dependency of neomoon
     programs.neomoon = {
       enable = true;
-      # neom and the host service run from the store: `just home` builds them from the local main
+      # neom and the host service run from the store: the commit that flake.lock names
       fromStore = true;
       autoFollow.enable = false;
       cpuset = pin;

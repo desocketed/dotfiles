@@ -5,8 +5,8 @@
 #
 #   sh install-home.sh bolttop-rescue|bolttop NEOMOON [ROOT]
 #
-#   NEOMOON   Neomoon's `main`, as a bundle or a repository: `just home` builds the launcher from
-#             ~/claude/.bare/neomoon.git, which may be ahead of the published one
+#   NEOMOON   Neomoon's `main`, as a bundle or a repository, with the commit that flake.lock names, which
+#             may not be published yet. It becomes ~/claude/.bare/neomoon.git
 #   ROOT      where the new system is mounted, /mnt unless said
 #
 # Before the long build it looks at the new system's /etc/shadow and stops unless the user has a
@@ -68,14 +68,14 @@ nx() { nix --extra-experimental-features 'nix-command flakes' --store "$root" "$
 
 # The repository may be the user's while this runs as root
 git -c safe.directory='*' clone --quiet --bare --branch main "$source" "$work/neomoon.git"
-rev=$(git -C "$work/neomoon.git" rev-parse --verify main)
 
-# As `just home` does it: the launcher goes into the lock file of a copy
 cp -a "$repo/." "$work/dotfiles"
 rm -rf "$work/dotfiles/.git"
-nx flake lock "path:$work/dotfiles" \
-  --override-input neomoon "git+file://$work/neomoon.git?ref=main&rev=$rev" \
-  2>"$work/log" || { cat "$work/log" >&2; exit 1; }
+# The launcher that flake.lock names goes into the new store, where Nix finds it by its hash
+rev=$(nx eval --raw --impure --expr \
+  "(builtins.fromJSON (builtins.readFile $work/dotfiles/flake.lock)).nodes.neomoon.locked.rev")
+git -C "$work/neomoon.git" cat-file -e "$rev" || die "$source has not the commit $rev that flake.lock names"
+nx flake prefetch "git+file://$work/neomoon.git?ref=main&rev=$rev" 2>"$work/log" || { cat "$work/log" >&2; exit 1; }
 
 config=path:$work/dotfiles#homeConfigurations.$profile
 value() { nx eval --raw "$config.config.$1" --apply "${2:-toString}"; }

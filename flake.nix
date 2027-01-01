@@ -34,10 +34,10 @@
     };
     # Own nixpkgs: following ours rebuilt DMS (and its deps) on every nixpkgs bump
     dms.url = "github:AvengeMedia/DankMaterialShell";
-    # Tally's fork (local patches: 40 shader uniform slots, GC fixes), pinned to
-    # the desktop's build; every bump is a Rust build, cached by CI
+    # Our fork (shader uniform slots, GC fixes). flake.lock names the commit, `just update neomacs` moves it;
+    # every bump is a Rust build, cached by CI
     neomacs = {
-      url = "github:dsktd/neomacs/4abd3115251b4d7c845093f4be621fb1d3de008f";
+      url = "github:dsktd/neomacs";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
@@ -46,8 +46,7 @@
       url = "github:NixOS/nixos-hardware";
       flake = false;
     };
-    # The launcher every host runs: `just update neomoon` moves it to the newest published commit; the
-    # bolttop and rivettop run the local repository's main instead (the justfile overrides this input)
+    # Every host runs the commit that flake.lock names; `just update neomoon` moves it
     neomoon = {
       url = "github:dsktd/neomoon";
       inputs.nixpkgs.follows = "nixpkgs";

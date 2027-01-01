@@ -47,6 +47,12 @@ in
     };
   };
 
+  # The sources stay with the generation: an older one evaluates again, and the other machines fetch them here
+  home.extraDependencies = [
+    neomoon.outPath
+    neomacs.outPath
+  ];
+
   nixpkgs.overlays = [
     nur.overlays.default
     emacs-overlay.overlays.default

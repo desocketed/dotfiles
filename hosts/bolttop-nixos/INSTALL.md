@@ -221,7 +221,7 @@ Work over SSH (`ssh <user>@<bolttop>`; its host key is new) or at the machine.
         findmnt -no SOURCE ~/claude ~/claude/.build      # ...[/@claude] and ...[/@build]
         stat -c '%U %n' ~/claude ~/claude/.build         # <user>, both
         cat <checkout>/.selected-profile                 # bolttop-rescue
-        git -C ~/claude/.bare/neomoon.git log -1 main    # the launcher `just home` builds
+        git -C ~/claude/.bare/neomoon.git log -1 main    # has the commit that flake.lock names
         systemctl --user --failed
 
 14. From now on the setup changes only by `just home`, the system by `just system`:
