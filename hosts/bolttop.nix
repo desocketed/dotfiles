@@ -226,6 +226,31 @@ in
           { path = "${game}/Logs"; }
           # What the user leaves for Claude to read (the user, 2026-12-31)
           { path = "~/claude/.dropbox"; }
+          # Orrient, its worktrees and the one of gw2dat that goes with it (the user, 2027-01-01)
+          {
+            path = "~/claude/orrient";
+            mode = "rw";
+          }
+          {
+            path = "~/claude/orrient-frustum";
+            mode = "rw";
+          }
+          {
+            path = "~/claude/orrient-latency";
+            mode = "rw";
+          }
+          {
+            path = "~/claude/orrient-lod";
+            mode = "rw";
+          }
+          {
+            path = "~/claude/orrient-panel";
+            mode = "rw";
+          }
+          {
+            path = "~/claude/gw2dat-occluders";
+            mode = "rw";
+          }
         ];
       # Both editor slots follow these, so each has a tab beside the Manager's
       screen.slots = {
