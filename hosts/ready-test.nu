@@ -103,7 +103,10 @@ def main [] {
 
     commit $"($bolt)/dotfiles" news
     commit $"($t)/moon" moon-news
-    ^git -C $"($bolt)/claude/.bare/neomoon.git" fetch --quiet $"($t)/moon" main:main
+    ^git -C $"($bolt)/claude/.bare/neomoon.git" fetch --quiet $"($t)/moon" main:main main:installed
+    let installed = head $"($t)/moon"
+    commit $"($t)/moon" tested-later
+    ^git -C $"($bolt)/claude/.bare/neomoon.git" fetch --quiet $"($t)/moon" main:main main:tested
     "x" | save $"($bolt)/dotfiles/stray"
     let r = just-on $t bolttop ready
     check "a dirty tree is refused" ($r.exit_code != 0 and $r.stdout =~ "not committed" and not ($ready | path exists)) $r.stdout
@@ -125,7 +128,7 @@ def main [] {
     check "the mark is left" ($r.exit_code == 0 and ($"($ready)/mark.json" | path exists)) $r.stdout
     check "no value of a local.nix gets into rivettop's build" ((log $t) !~ LEAK)
     let mark = open $"($ready)/mark.json"
-    check "it names what runs" ($mark.dotfiles == (head $"($bolt)/dotfiles") and $mark.neomoon == (head $"($t)/moon") and $mark.home == (built nu) and $mark.system == (built git)) $mark
+    check "it names what runs" ($mark.dotfiles == (head $"($bolt)/dotfiles") and $mark.neomoon == $installed and $mark.home == (built nu) and $mark.system == (built git)) $mark
 
     touch $"($t)/broken"
     just-on $t bolttop ready

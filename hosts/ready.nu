@@ -24,7 +24,7 @@ def stop [why: string] {
 
 def recipe [...args: string] { ^just --justfile ($DIR | path join justfile) ...$args }
 
-# The commit that a reference of `just _neomoon` names
+# The commit that a reference to a local Neomoon names
 def commit-of [ref: string]: nothing -> string { $ref | parse --regex 'rev=(?<rev>[0-9a-f]{40})$' | get rev.0 }
 
 def build [what: string]: nothing -> path {
@@ -58,7 +58,8 @@ def commits [repo: path, range: string]: nothing -> string {
 def "main ready" [profile: string] {
     if $profile != $MAKER { stop $"only ($MAKER) leaves a mark, this is ($profile)" }
     let rev = ^git -C $DIR rev-parse HEAD
-    let neomoon = recipe _neomoon
+    # The one that `just home` installed: what is tested moves on by itself
+    let neomoon = recipe _local claude/.bare/neomoon.git installed
     if ($neomoon | is-empty) { stop "the mark needs the local Neomoon" }
     let tmp = mktemp --directory
     try {
