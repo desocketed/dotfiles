@@ -307,6 +307,8 @@ in
     // lib.optionalAttrs (options.programs.neomoon ? games) { games.enable = true; }
     # The cards of the work, at http://127.0.0.1:6421 (only with a launcher that has the option)
     // lib.optionalAttrs (options.programs.neomoon ? board) { board.enable = true; }
+    # The designs and documents as pages, at http://127.0.0.1:6422 (only with a launcher that has the option)
+    // lib.optionalAttrs (options.programs.neomoon ? pages) { pages.enable = true; }
     # Neomoon 2.0's trial beside today's: no role uses it yet (only with a launcher that has it)
     // lib.optionalAttrs (options.programs.neomoon ? v2Trial) {
       v2Trial = {
