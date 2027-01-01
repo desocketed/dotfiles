@@ -196,6 +196,14 @@ in
       # The Operator's session is run by 2.0 too (`trial.py mechanic`), and its container is off
       roleSettings.mechanic.session.v2 = true;
       roleSettings.mechanic.seat.kind = "none";
+      # It maintains our Neomacs fork, and pushes that and Neomoon with a deploy key for each (the user, 2027-01-01)
+      roleSettings.mechanic.session.folders = [
+        {
+          path = "~/claude/neomacs/neomacs";
+          mode = "rw";
+        }
+        { path = "~/.local/share/neomoon-github"; }
+      ];
       # And the Manager's (`trial.py manager`); its container keeps the services
       roleSettings.manager.session.v2 = true;
       # The one service of its container that it may restart from there (the user, 2026-12-31)
