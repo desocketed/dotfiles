@@ -164,6 +164,7 @@ in
             envFile="${neomacsDoomLocalDir}etc/init.d/05-doom-env.load.el"
             profileEnvFile="${neomacsDoomLocalDir}etc/@/init.d/05-doom-env.load.el"
             envBackup=
+            doomFailed=
             if [ -e "$envFile" ]; then
               envBackup=$(mktemp)
               cp "$envFile" "$envBackup"
@@ -172,12 +173,16 @@ in
               mkdir -p "$(dirname "$stamp")"
               echo "$synced" > "$stamp"
             else
-              warnEcho "neomacs-doom sync failed; it will be retried on the next switch"
+              doomFailed=1
             fi
             if [ -n "$envBackup" ]; then
               cp "$envBackup" "$envFile"
               cp "$envBackup" "$profileEnvFile"
               rm "$envBackup"
+            fi
+            if [ -n "$doomFailed" ]; then
+              errorEcho "Doom's packages could not be fetched (the reason is above), so the switch stops here; run it again"
+              exit 1
             fi
           fi
         fi
