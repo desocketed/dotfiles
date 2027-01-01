@@ -153,8 +153,8 @@ in
         scope = "lan";
       }
     ];
-    # The phone reaches this laptop's Neomoon over iroh (no shared network needed), with an app
-    # of its own beside the desktop's: Neomoon builds and signs the APK itself, at each switch
+    # The phone reaches this laptop's Neomoon over iroh (no shared network needed), with the
+    # one app that bolttop builds and signs
     remote = {
       gateway.enable = true;
       iroh = {
@@ -163,11 +163,6 @@ in
         # host service tells the node this laptop's current addresses (every peer is checked
         # against its allow list)
         port = 47614;
-      };
-      apk = {
-        enable = true;
-        appId = "net.dsktd.neomoon.laptop";
-        appName = "Neomoon Laptop";
       };
     };
   };
