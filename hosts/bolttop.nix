@@ -86,7 +86,7 @@ in
           ${right_display} = 1;
         };
       };
-      # Battle.net and WoW in Lutris, with a pinned Proton
+      # Battle.net, WoW and Guild Wars 2 in Lutris, with a pinned Proton
       lutris.enable = true;
       moonlander-leds.enable = true;
       novamix = {

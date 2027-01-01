@@ -1,6 +1,7 @@
-# Fixed entries in Lutris for Battle.net and World of Warcraft, with their Proton pinned by flake.lock (the user,
-# 2026-12-31, copied from the entries they made in the GUI). Only how the game is run is declared: its files, prefix,
-# add-ons and settings are not touched, and entries made in Lutris stay beside these, on the same files.
+# Fixed entries in Lutris for Battle.net, World of Warcraft and Guild Wars 2, with their Proton pinned by flake.lock
+# (the user, 2026-12-31, the first two copied from the entries they made in the GUI). Only how the game is run is
+# declared: its files, prefix, add-ons and settings are not touched, and entries made in Lutris stay beside these, on
+# the same files. A game is installed by hand, into its prefix.
 # Lutris replaces a game's file when its settings are saved in the GUI: that holds until the next switch.
 {
   config,
@@ -11,7 +12,7 @@
 let
   cfg = config.modules.lutris;
   yaml = pkgs.formats.yaml { };
-  prefix = "${config.home.homeDirectory}/Games/battlenet";
+  folder = "${config.home.homeDirectory}/Games";
 
   # The name Lutris and Steam show for it, the folder's in compatibilitytools.d
   proton = "proton-wineland-nix";
@@ -35,22 +36,37 @@ let
         };
       };
 
+  # What is started by Battle.net, in its prefix
+  battlenet = exe: {
+    prefix = "${folder}/battlenet";
+    exe = "Program Files (x86)/Battle.net/${exe}";
+    # Helpers that outlive the game: Lutris does not wait for them
+    system.exclude_processes = ''Agent.exe "Battle.net Helper.exe"'';
+    wine.overrides.locationapi = "d";
+  };
+
   # Lutris finds a game by its row in the database; the row names the file of its settings
   games = {
-    battlenet-nix = {
+    battlenet-nix = battlenet "Battle.net Launcher.exe" // {
       name = "Battle.net (Nix)";
       slug = "battlenet";
       year = 1996;
-      exe = "Battle.net Launcher.exe";
       wayland = "";
     };
-    world-of-warcraft-forever-nix = {
+    world-of-warcraft-forever-nix = battlenet "Battle.net.exe" // {
       name = "World of Warcraft: Forever (Nix)";
       slug = "world-of-warcraft-forever";
       year = 2026;
-      exe = "Battle.net.exe";
       args = ''--exec="launch WoWF"'';
       wayland = "1";
+    };
+    guild-wars-2-nix = {
+      name = "Guild Wars 2 (Nix)";
+      slug = "guild-wars-2";
+      year = 2012;
+      prefix = "${folder}/guild-wars-2";
+      exe = "Program Files/Guild Wars 2/Gw2-64.exe";
+      wayland = ""; # not tried with it yet
     };
   };
 
@@ -71,32 +87,31 @@ let
     game_slug = game.slug;
     version = "Nix";
     game = {
-      inherit prefix;
+      inherit (game) prefix;
       arch = "win64";
-      exe = "drive_c/Program Files (x86)/Battle.net/${game.exe}";
+      exe = "drive_c/${game.exe}";
     }
     // lib.optionalAttrs (game ? args) { inherit (game) args; };
     system = {
       env = {
         DXVK_HUD = "compiler";
-        DXVK_STATE_CACHE_PATH = prefix;
+        DXVK_STATE_CACHE_PATH = game.prefix;
         PROTON_ENABLE_WAYLAND = game.wayland;
         PROTON_USE_WOW64 = "1";
         STAGING_SHARED_MEMORY = "1";
         __GL_SHADER_DISK_CACHE = "1";
-        __GL_SHADER_DISK_CACHE_PATH = prefix;
+        __GL_SHADER_DISK_CACHE_PATH = game.prefix;
         __GL_SHADER_DISK_CACHE_SKIP_CLEANUP = "1";
       };
-      # Helpers that outlive the game: Lutris does not wait for them
-      exclude_processes = ''Agent.exe "Battle.net Helper.exe"'';
-    };
+    }
+    // game.system or { };
     wine = {
       version = proton;
       battleye = false;
       eac = false;
       fsr = false;
-      overrides.locationapi = "d";
-    };
+    }
+    // game.wine or { };
   };
 
   text = s: "'${lib.replaceStrings [ "'" ] [ "''" ] s}'";
@@ -107,14 +122,14 @@ let
           SELECT ${text game.name}, ${text game.slug}, ${text file}, 1, strftime('%s', 'now')
           WHERE NOT EXISTS (SELECT 1 FROM games WHERE configpath = ${text file});
         UPDATE games SET name = ${text game.name}, slug = ${text game.slug}, runner = 'wine', platform = 'Windows',
-          year = ${toString game.year}, directory = ${text prefix}, installed = 1
+          year = ${toString game.year}, directory = ${text game.prefix}, installed = 1
           WHERE configpath = ${text file};
       '') games
     )
   );
 in
 {
-  options.modules.lutris.enable = lib.mkEnableOption "fixed Lutris entries for Battle.net and World of Warcraft";
+  options.modules.lutris.enable = lib.mkEnableOption "fixed Lutris entries for Battle.net, World of Warcraft and Guild Wars 2";
 
   config = lib.mkIf cfg.enable {
     xdg.dataFile."Steam/compatibilitytools.d/${proton}".source = wineland.steamcompattool;
