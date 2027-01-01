@@ -16,6 +16,25 @@ let
   # The name Lutris and Steam show for it, the folder's in compatibilitytools.d
   proton = "proton-wineland-nix";
 
+  # The user's choice (2026-12-31): newer than nixpkgs has it, until nixpkgs has caught up
+  wineland =
+    let
+      packaged = pkgs.proton-wineland-wow64-bin;
+      version = "11.0-20261231";
+      build = "proton-wineland-${version}-x86_64_wow64";
+    in
+    if lib.versionAtLeast packaged.version version then
+      packaged
+    else
+      packaged.overrideAttrs {
+        inherit version;
+        toolName = build;
+        src = pkgs.fetchzip {
+          url = "https://github.com/nanomatters/proton-salkim/releases/download/wineland-${version}/${build}.tar.xz";
+          hash = "sha256-nmVpmex/zSuM3PBhoCBxPrjR01DcHgQQ+/fGSdAM2ms=";
+        };
+      };
+
   # Lutris finds a game by its row in the database; the row names the file of its settings
   games = {
     battlenet-nix = {
@@ -86,8 +105,7 @@ in
   options.modules.lutris.enable = lib.mkEnableOption "fixed Lutris entries for Battle.net and World of Warcraft";
 
   config = lib.mkIf cfg.enable {
-    xdg.dataFile."Steam/compatibilitytools.d/${proton}".source =
-      pkgs.proton-wineland-wow64-bin.steamcompattool;
+    xdg.dataFile."Steam/compatibilitytools.d/${proton}".source = wineland.steamcompattool;
 
     xdg.configFile = lib.mapAttrs' (
       file: game:
