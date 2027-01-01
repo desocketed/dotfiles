@@ -12,27 +12,6 @@
 let
   cfg = config.host.gaming;
 
-  # nixpkgs has 11-17 here; 11-18 is marked "do not use" upstream and 11-19 fixes Battle.net's
-  # folder dialogs. Drop the override once nixpkgs has caught up
-  proton-ge = pkgs.proton-ge-bin.overrideAttrs (_: rec {
-    version = "GE-Proton11-19";
-    toolName = "${version}-x86_64";
-    src = pkgs.fetchzip {
-      url = "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/${version}/${version}-x86_64.tar.gz";
-      hash = "sha256-Q4C1QvTd1Smnn4cisDpKZkmldcCVGdcdCBLLwsbTXr0=";
-    };
-  });
-
-  # nixpkgs has the October build; the user asked for this one
-  proton-cachyos = pkgs.proton-cachyos-bin.overrideAttrs (_: rec {
-    version = "11.0-20261204";
-    toolName = "proton-cachyos-${version}-slr-x86_64";
-    src = pkgs.fetchzip {
-      url = "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-${version}-slr/proton-cachyos-${version}-slr-x86_64.tar.xz";
-      hash = "sha256-U2p6IaV8oX824j2lVS1gv3V2vTn0OmrxgxSj5HFbWBU=";
-    };
-  });
-
   # `battlenet <Battle.net-Setup.exe>` once, then `battlenet`. STORE=battlenet is what keeps the
   # login from hanging on its spinner (it turns on writecopy; GE issue 1149). Proton is CachyOS's;
   # BATTLENET_PROTON=ge takes Proton-GE and =wineland the WoW64 build of Proton Wineland, a fork
@@ -42,8 +21,8 @@ let
   battlenet = pkgs.writeShellScriptBin "battlenet" ''
     export WINEPREFIX="''${WINEPREFIX:-$HOME/Games/battlenet}"
     case "''${BATTLENET_PROTON:-cachyos}" in
-      cachyos) export PROTONPATH=${proton-cachyos.steamcompattool} ;;
-      ge) export PROTONPATH=${proton-ge.steamcompattool} ;;
+      cachyos) export PROTONPATH=${pkgs.proton-cachyos-bin.steamcompattool} ;;
+      ge) export PROTONPATH=${pkgs.proton-ge-bin.steamcompattool} ;;
       wineland) export PROTONPATH=${pkgs.proton-wineland-wow64-bin.steamcompattool} ;;
       *) echo "battlenet: BATTLENET_PROTON is cachyos, ge or wineland" >&2; exit 2 ;;
     esac
