@@ -54,6 +54,18 @@ let
     };
   };
 
+  # Lutris's site has this cover in WebP only, which Lutris as nixpkgs packages it cannot show
+  cover =
+    pkgs.runCommand "world-of-warcraft-forever.jpg" { nativeBuildInputs = [ pkgs.imagemagick ]; }
+      ''
+        magick ${
+          pkgs.fetchurl {
+            url = "https://lutris.net/media/igdb/world-of-warcraf-forever-cover.webp";
+            sha256 = "1a87698449900ab9bcf5a772e05180b30cdc3b510c2b6d8e8d438c237b8a41a9";
+          }
+        } -quality 92 $out
+      '';
+
   settings = game: {
     inherit (game) name slug year;
     game_slug = game.slug;
@@ -106,6 +118,11 @@ in
 
   config = lib.mkIf cfg.enable {
     xdg.dataFile."Steam/compatibilitytools.d/${proton}".source = wineland.steamcompattool;
+    # By the game's slug, so the user's own entry shows it too
+    xdg.dataFile."lutris/coverart/${games.world-of-warcraft-forever-nix.slug}.jpg" = {
+      source = cover;
+      force = true; # in the place of the one that Lutris downloaded
+    };
 
     xdg.configFile = lib.mapAttrs' (
       file: game:
