@@ -311,13 +311,7 @@ in
     // lib.optionalAttrs (options.programs.neomoon ? pages) { pages.enable = true; }
     # Neomoon 2.0's trial beside today's: no role uses it yet (only with a launcher that has it)
     // lib.optionalAttrs (options.programs.neomoon ? v2Trial) {
-      v2Trial = {
-        enable = true;
-      }
-      # Neomoon is developed here: each landing is built and tested by itself, and nothing of it is run
-      // lib.optionalAttrs (options.programs.neomoon.v2Trial ? stageFrom) {
-        stageFrom = "${config.home.homeDirectory}/claude/.bare/neomoon.git";
-      };
+      v2Trial.enable = true;
     };
 
     # When the default sink is missing (a missing default sink), WirePlumber
