@@ -66,6 +66,7 @@ let
       year = 2012;
       prefix = "${folder}/guild-wars-2";
       exe = "Program Files/Guild Wars 2/Gw2-64.exe";
+      args = "-maploadinfo"; # the load percentage and time on loading screens (the user, 2027-01-01)
       wayland = ""; # not tried with it yet
     };
   };
