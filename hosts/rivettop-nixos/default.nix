@@ -21,7 +21,6 @@ in
     ./impermanence.nix
     ./power.nix
     ../nixos-common.nix
-    ../nixos-gaming.nix
     ../nixos-impermanence.nix
     ../nixos-monitors.nix
   ]
@@ -30,7 +29,6 @@ in
   config = {
     networking.hostName = lib.mkDefault "rivettop"; # its own name is in local.nix
     host.homeProfile = "rivettop";
-    host.gaming.enable = true;
     # An empty root at every boot (../nixos-impermanence.nix, ./impermanence.nix)
     host.impermanence.enable = true;
     host.monitors.ddc.enable = true;
@@ -145,6 +143,11 @@ in
     # 15.6 GB and no swap partition: compressed swap in memory, so a build beside the containers
     # slows the machine down instead of freezing it
     zramSwap.enable = true;
+    # Swap is compressed memory, so reaching for it early and a page at a time is cheap
+    boot.kernel.sysctl = {
+      "vm.swappiness" = 180;
+      "vm.page-cluster" = 0;
+    };
     # Behind zram (which has the higher priority), room on disk for what does not compress:
     # slow, but the machine stays up. btrfs: made with `btrfs filesystem mkswapfile` by NixOS; a
     # subvolume with an active swap file cannot be snapshotted, so it has its own (./impermanence.nix)

@@ -134,7 +134,7 @@ in
       # host.snapshots.enable = true;                              # snapshots: @home and @data hourly, @claude every 15 minutes
       # host.backupToRescue.enable = cfg.install == "main";        # and a copy of them on the rescue disk
 
-      # The laptop's launchers and settings for Windows games (../nixos-gaming.nix), and Steam
+      # The launchers and settings for Windows games (../nixos-gaming.nix), and Steam
       host.gaming.enable = true;
       programs.steam.enable = true;
       # The user's choice: LACT (the card's fan curve and an undervolt) and the overdrive switch that
