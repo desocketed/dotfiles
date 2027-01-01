@@ -161,7 +161,7 @@ in
       config = "${config.modules.dotfiles.dir}/doom";
       # As on the laptop (./rivettop.nix):
       neomacs = true;
-      # The Mechanic's own container beside the Manager's: each watches the other's heartbeat
+      # The Operator beside the Manager
       roles = [ "mechanic" ];
       # A headless session cannot ask for a permission: without a mode the Manager may run nothing.
       # Auto runs the ordinary and still stops at the risky (the laptop sets its own in local.nix)
@@ -191,8 +191,9 @@ in
         status = "active";
         session.v2 = true;
       };
-      # The Operator's session is run by 2.0 too (`trial.py mechanic`); its container keeps the watchers
+      # The Operator's session is run by 2.0 too (`trial.py mechanic`), and its container is off
       roleSettings.mechanic.session.v2 = true;
+      roleSettings.mechanic.seat.kind = "none";
       # And the Manager's (`trial.py manager`); its container keeps the services
       roleSettings.manager.session.v2 = true;
       # The one service of its container that it may restart from there (the user, 2026-12-31)
