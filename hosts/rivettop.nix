@@ -154,7 +154,7 @@ in
       }
     ];
     # The phone reaches this laptop's Neomoon over iroh (no shared network needed), with an app
-    # of its own beside the desktop's: Neomoon builds and signs the APK itself (unit neomoon-apk)
+    # of its own beside the desktop's: Neomoon builds and signs the APK itself, at each switch
     remote = {
       gateway.enable = true;
       iroh = {

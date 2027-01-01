@@ -284,7 +284,7 @@ in
       ];
       # The phone reaches this machine's Neomoon over iroh (no shared network needed), with the one
       # app for all hosts, net.dsktd.neomoon (the user, 2026-12-27): only this machine builds and
-      # signs it (unit neomoon-apk)
+      # signs it at each switch
       remote = {
         gateway.enable = true;
         iroh = {
