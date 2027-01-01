@@ -22,7 +22,7 @@ let
     else
       builtins.substring 0 7 revision + lib.optionalString (lib.hasSuffix "-dirty" revision) "-dirty";
 
-  # record <boot|switch> <system>: time, event, generation, store name, revision, boot id
+  # record <boot|switch|good> <system>: time, event, generation, store name, revision, boot id
   record = pkgs.writeShellScript "record-generation" ''
     set -eu
     export PATH=${
@@ -60,13 +60,21 @@ let
   '';
 in
 {
-  system.configurationRevision = revision;
-  system.nixos.label = lib.concatStringsSep "-" (
+  options.host.recordGeneration = lib.mkOption {
+    type = lib.types.path;
+    internal = true;
+    readOnly = true;
+    default = record;
+    description = "Adds a line to the record (./nixos-boot-proof.nix has one too).";
+  };
+
+  config.system.configurationRevision = revision;
+  config.system.nixos.label = lib.concatStringsSep "-" (
     lib.sort (a: b: a < b) config.system.nixos.tags ++ [ short ]
   );
 
   # NIXOS_ACTION is switch-to-configuration's: the activation of a boot has none
-  system.activationScripts.generationLog = ''
+  config.system.activationScripts.generationLog = ''
     case ''${NIXOS_ACTION-} in
       switch | test)
         ${record} switch "$systemConfig" || echo "generation log: the switch was not recorded" >&2
@@ -74,7 +82,7 @@ in
     esac
   '';
 
-  systemd.services.generation-log = {
+  config.systemd.services.generation-log = {
     description = "Record the booted NixOS generation";
     wantedBy = [ "multi-user.target" ];
     # Active until shutdown, so that no switch runs it again

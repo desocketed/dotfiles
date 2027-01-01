@@ -19,6 +19,7 @@ in
     ./cachix
     ./nixos-first-home.nix
     ./nixos-generations.nix
+    ./nixos-boot-proof.nix
   ];
 
   options.host = {

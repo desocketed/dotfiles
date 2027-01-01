@@ -83,6 +83,7 @@ class Report(unittest.TestCase):
             + "\0\0\0\0"
             + line(10, "boot", "2", "bbbb")  # ran to the end, clean
             + line(20, "boot", "3", "cccc")  # running
+            + line(20, "good", "3", "cccc")
             + line(30, "boot", "4", "gone")  # rotated out of the journal
             + "garbage\n"
         )
@@ -99,12 +100,12 @@ class Report(unittest.TestCase):
             "errors": [entry("aaaa", 3), entry("aaaa", 4), entry("old", -9)],
         }
         out = self.run_report(log, journal)
-        self.assertEqual(self.row(out, "1")[3:], ["2.0", "1", "no data", "1", "0"], out)
-        self.assertEqual(self.row(out, "2")[3:], ["5.0", "2", "1/2", "1", "2"], out)
-        self.assertEqual(self.row(out, "3")[3:], ["1.0", "1", "no data", "0", "0"], out)
+        self.assertEqual(self.row(out, "1")[3:], ["2.0", "1", "-", "no data", "1", "0"], out)
+        self.assertEqual(self.row(out, "2")[3:], ["5.0", "2", "-", "1/2", "1", "2"], out)
+        self.assertEqual(self.row(out, "3")[3:], ["1.0", "1", "yes", "no data", "0", "0"], out)
         self.assertEqual(
             self.row(out, "4")[3:],
-            ["no data", "1 (0 in journal)", "no data", "no data", "no data"],
+            ["no data", "1 (0 in journal)", "-", "no data", "no data", "no data"],
             out,
         )
         self.assertIn("failed in generation 2: y.service", out)

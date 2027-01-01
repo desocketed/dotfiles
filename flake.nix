@@ -162,9 +162,15 @@
           novamix = pkgs.callPackage ./pkgs/novamix { inherit craneLib; };
         };
 
-      # No installed niri file may start the unwrapped binary (work host only:
-      # the others bring their own niri).
-      checks.${system}.niri-work = inputs.self.homeConfigurations.work.config.modules.niri.check;
+      checks.${system} = {
+        # No installed niri file may start the unwrapped binary (work host only:
+        # the others bring their own niri).
+        niri-work = inputs.self.homeConfigurations.work.config.modules.niri.check;
+        # A generation that does not start is skipped, in a test machine
+        boot-proof = pkgs.testers.runNixOSTest (
+          import ./hosts/boot-proof-test.nix { inherit (inputs) self; }
+        );
+      };
 
       # The rescue system of a USB stick (hosts/rescue)
       nixosConfigurations.rescue = nixpkgs.lib.nixosSystem {

@@ -48,6 +48,7 @@ class Generation:
     failed: set = field(default_factory=set)
     errors: int = 0
     running: bool = False
+    good: bool = False
 
 
 def read_log(path):
@@ -57,7 +58,7 @@ def read_log(path):
     for text in content.splitlines():
         try:
             time, event, generation, system, revision, boot = text.split("\t")
-            if event not in ("boot", "switch"):
+            if event not in ("boot", "switch", "good"):
                 raise ValueError(event)
             stamp = datetime.fromisoformat(time).timestamp()
         except ValueError:
@@ -104,6 +105,9 @@ def summarize(lines, spans, running, clean, failed, errors):
         generation = generations.setdefault(
             key, Generation(line.generation, line.revision, line.time)
         )
+        if line.event == "good":
+            generation.good = True
+            continue
         generation.boots.add(line.boot)
         start = line.time
         if line.boot in spans:
@@ -160,6 +164,7 @@ def show(generations):
             "first seen (UTC)",
             "hours",
             "boots",
+            "proved good",
             "unclean ends",
             "failed units",
             "kernel errors",
@@ -179,6 +184,7 @@ def show(generations):
                 seen.strftime("%Y-%m-%d %H:%M"),
                 f"{g.seconds / 3600:.1f}" if known else NO_DATA,
                 boots,
+                "yes" if g.good else "-",
                 f"{g.unclean}/{g.ended}" if g.ended else NO_DATA,
                 str(len(g.failed)) if known else NO_DATA,
                 str(g.errors) if known else NO_DATA,
@@ -228,7 +234,8 @@ def main():
     print(
         "\nhours: first to last journal entry, suspend included. unclean ends: of the"
         " boots that ended under the generation, those that never reached"
-        " shutdown.target. failed units: the system's, not the users'."
+        " shutdown.target. proved good: a start brought up what hosts/nixos-boot-proof.nix"
+        " names; - also for those from before that check. failed units: the system's, not the users'."
     )
 
 

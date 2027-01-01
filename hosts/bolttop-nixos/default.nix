@@ -83,6 +83,9 @@ in
       # the rescue system keeps its root
       host.impermanence.enable = cfg.install == "main";
 
+      # Not on the laptop: whether its watchdog stops while it sleeps is not known
+      host.bootProof.watchdog = true;
+
       # Compressed swap in RAM; the disk has no swap partition
       zramSwap.enable = true;
 
