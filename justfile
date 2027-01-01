@@ -21,6 +21,15 @@ home neomoon='': _selected _committed
         bolttop | bolttop-rescue | rivettop)
             [ -n "$neomoon" ] || neomoon=$('{{just_executable()}}' --justfile '{{justfile()}}' _neomoon) ;;
     esac
+    # On the machine Neomoon is developed on: what is new, and what is not tested yet
+    checkout=$HOME/claude/_tools/neomoon batch=
+    if [ -n "$neomoon" ] && [ "${neomoon#*ref=tested&}" != "$neomoon" ]; then batch=$checkout/dev/batch; fi
+    if [ -n "$batch" ]; then
+        echo "Neomoon: $("$batch" status)"
+        if git -C "$checkout" rev-parse -q --verify refs/heads/installed > /dev/null; then
+            "$batch" changes installed "${neomoon##*rev=}" | sed 's/^/  new: /'
+        fi
+    fi
     # Where Neomoon 2.0 runs, its sessions get the same commit, before the switch: a role that restarts needs it
     if [ -n "$neomoon" ] && [ -d "$HOME/.local/state/neomoon-v2/generations/roots" ]; then
         repo=${neomoon#git+file://}
@@ -29,6 +38,7 @@ home neomoon='': _selected _committed
     copy=$(mktemp -d); trap 'rm -rf "$copy"' EXIT
     '{{just_executable()}}' --justfile '{{justfile()}}' _home-flake "$copy/flake" "$neomoon"
     {{nh}} home switch "path:$copy/flake" -c {{profile}}
+    [ -z "$batch" ] || git -C "$checkout" update-ref refs/heads/installed "${neomoon##*rev=}"
 
 # What `just home` builds: a copy of this checkout at TO, with the Neomoon named and, on bolttop, the local Neomacs
 _home-flake to neomoon:
@@ -208,8 +218,14 @@ _committed:
     changes=$({{with_git}} git -C '{{dir}}' status --short)
     [ -z "$changes" ] || { printf 'not committed yet, nothing was switched:\n%s\n' "$changes" >&2; exit 1; }
 
-# The machines Neomoon is developed on run the local repository's main, not the published pin
-_neomoon: (_local "claude/.bare/neomoon.git" "main")
+# The machines Neomoon is developed on run the local repository, not the published pin: what passed in the test
+# machine (Neomoon's dev/batch), or main where nothing is tested
+_neomoon:
+    #!/bin/sh
+    set -eu
+    branch=main
+    ! {{with_git}} git -C "$HOME/claude/.bare/neomoon.git" rev-parse -q --verify refs/heads/tested > /dev/null 2>&1 || branch=tested
+    '{{just_executable()}}' --justfile '{{justfile()}}' _local claude/.bare/neomoon.git "$branch"
 
 # The desktop runs our Neomacs from its checkout, where the branch neomoon is the last tested build;
 # the pin on GitHub, which the other machines build, follows when that is pushed
