@@ -103,9 +103,14 @@ build package:
     {{nix}} build --print-build-logs --out-link /tmp/dotfiles-{{package}} '{{flake}}#{{package}}'
     @echo /tmp/dotfiles-{{package}}
 
-# Update the inputs, all of them or the ones named
+# Update the inputs, all of them or the ones named, and commit the lock file, here only: `just sync` pushes it
 update *inputs:
+    #!/bin/sh
+    set -eu
     {{with_git}} {{nix}} flake update --refresh --flake '{{flake}}' {{inputs}}
+    [ -e '{{dir}}/.git' ] || exit 0
+    [ -n "$({{with_git}} git -C '{{dir}}' status --short -- flake.lock)" ] || { echo "nothing new"; exit 0; }
+    {{with_git}} git -C '{{dir}}' commit -m "flake: the inputs as of $(date +%F)" -- flake.lock
 
 # Take in what others pushed, put the local commits on top and push them. Never forced; a conflict undoes it all
 sync:
