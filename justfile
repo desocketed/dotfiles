@@ -8,6 +8,8 @@ nix := "nix --extra-experimental-features 'nix-command flakes'"
 # With git beside it: Nix calls it for the inputs that are git repositories, and not every machine has it
 with_git := nix + " shell --inputs-from " + flake + " nixpkgs#gitMinimal nixpkgs#nh nixpkgs#jq -c"
 nh := with_git + " nh"
+# Our own two inputs, each with its repository where that is on this machine, and the branch that `update` takes
+own := "neomoon:claude/.bare/neomoon.git:tested neomacs:claude/neomacs/neomacs:neomoon"
 
 _list:
     @just --justfile '{{justfile()}}' --list --unsorted
@@ -62,6 +64,14 @@ system: _selected _committed _others
 _copy to:
     #!/bin/sh
     set -eu
+    # What flake.lock names and GitHub has not yet goes from the repository here into the store, where Nix finds it
+    # by its hash. Without the repository it comes from another machine's store
+    for own in {{own}}; do
+        repo=${own#*:}; repo=$HOME/${repo%:*}
+        rev=$({{with_git}} jq -r ".nodes.${own%%:*}.locked.rev" '{{dir}}/flake.lock')
+        {{with_git}} git -C "$repo" cat-file -e "$rev^{commit}" 2>/dev/null || continue
+        {{with_git}} {{nix}} flake prefetch --json "git+file://$repo?allRefs=1&rev=$rev" > /dev/null
+    done
     cp -r --reflink=auto '{{dir}}/.' '{{to}}'
     rm -rf '{{to}}/.git' '{{to}}/.revision'
     if [ -e '{{dir}}/.git' ]; then
@@ -98,7 +108,7 @@ update *inputs:
     #!/bin/sh
     set -eu
     set --
-    for own in neomoon:claude/.bare/neomoon.git:tested neomacs:claude/neomacs/neomacs:neomoon; do
+    for own in {{own}}; do
         name=${own%%:*} branch=${own##*:}
         repo=${own#*:}; repo=$HOME/${repo%:*}
         case ' {{inputs}} ' in '  ' | *" $name "*) ;; *) continue ;; esac
