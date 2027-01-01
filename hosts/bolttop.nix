@@ -236,6 +236,8 @@ in
           { path = "~/claude/.dropbox"; }
           # Its own key to the Steam Deck, for tally@steamdeckoled.local, and the Deck's host key (the user, 2027-01-01)
           { path = "~/.local/share/neomoon-steamdeck"; }
+          # Its tokens for GitHub, dsktd and desocketed (the user, 2027-01-01)
+          { path = "~/.local/share/neomoon-github-tali"; }
           # Orrient, its worktrees and the one of gw2dat that goes with it (the user, 2027-01-01)
           {
             path = "~/claude/orrient";
