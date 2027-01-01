@@ -6,6 +6,7 @@
     ./jellyfin
     ./lubelogger
     ./audio
+    ./lutris
     ./media-exclusive
     ./music
     ./claude-snap
