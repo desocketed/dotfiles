@@ -100,6 +100,14 @@ _system-flake to:
         {{with_git}} git -C '{{dir}}' rev-parse HEAD > '{{to}}/.revision'
     fi
 
+# On bolttop, after `just home` and `just system`: build rivettop's setup too and mark this state as ready for it
+ready: _selected _committed
+    nu '{{dir}}/hosts/ready.nu' ready '{{profile}}'
+
+# On rivettop: fetch what bolttop has ready, show what is new, ask, then switch home and system to it
+take: _selected _committed
+    nu '{{dir}}/hosts/ready.nu' take '{{profile}}'
+
 # What exactly the last system switch changed: packages, then every file under /etc line by line
 changes:
     #!/bin/sh
